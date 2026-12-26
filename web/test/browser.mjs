@@ -1,0 +1,280 @@
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { build } from '../build.mjs'
+import { kinds } from '../portal/routes.js'
+import { messages } from '../locales/market.js'
+import { temporary, snapshot, vectors, defaults } from './support.mjs'
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')
+const origin = 'https://market.example.org'
+let browser
+before(async () => { browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL ?? 'chrome' }) })
+after(async () => browser?.close())
+
+// Serve only the build under test, on an intercepted secure origin. No external requests.
+async function portal(test, options = {}) {
+  const temp = temporary(test)
+  const { out } = build({
+    env: options.env ?? {}, config: options.config, out: join(temp, 'site'),
+    trust: options.governed ? snapshot(temp, 'governed') : undefined,
+  })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: 'light' })
+  page.setDefaultTimeout(4500)
+  const errors = []
+  const requests = []
+  const reports = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (['error', 'warning'].includes(message.type()) && !options.networkErrors) errors.push(message.text())
+  })
+  test.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  await page.route('**/*', async route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.origin !== origin) {
+      errors.push('Unexpected outbound request')
+      return route.abort()
+    }
+    requests.push(url.pathname)
+    if (url.pathname === '/api/v1/stats/events') {
+      reports.push(request.postDataJSON())
+      assert.equal(request.method(), 'POST')
+      assert.equal(request.headers().cookie, undefined)
+      assert.equal(request.headers().referer, undefined)
+      return route.abort()
+    }
+    const file = join(out, url.pathname, url.pathname.endsWith('/') ? 'index.html' : '')
+    return route.fulfill({ path: file })
+  })
+  async function open(path) {
+    await page.goto(origin + path)
+    await page.locator('main:not([aria-busy]) h1').waitFor()
+    assert.equal(page.url(), origin + path)
+    assert.match(await page.title(), /hi harness/)
+    assert.doesNotMatch(await page.locator('body').innerText(), /false|undefined|NaN|ReferenceError/)
+  }
+  return { page, open, requests, reports }
+}
+
+async function layout(page) {
+  await page.evaluate(() => document.fonts.ready)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  assert(await page.locator('h1').innerText())
+}
+
+test('hub, localized search, filters, back, focus, scroll and theme persistence', async t => {
+  const { page, open, requests } = await portal(t)
+  await open('/market/')
+  assert.equal(await page.locator('.card').count(), 6)
+  assert.equal(await page.locator('.markets a').count(), 5)
+  assert((await page.locator('.hero img').getAttribute('src')).endsWith('/market-hero-hi.png'))
+  assert(!requests.some(path => path.includes('/items/')))
+  await page.getByRole('searchbox').fill('周报')
+  assert.equal(await page.locator('.card h2').innerText(), 'Weekly report')
+  await page.selectOption('[name="tag"]', 'work')
+  await page.selectOption('[name="sort"]', 'name')
+  await page.locator('.card').press('Enter')
+  await page.locator('.draft').waitFor()
+  await page.locator('.hh-language').click()
+  await page.getByText('内置点子', { exact: true }).waitFor()
+  assert.equal(await page.locator('.draft').innerText(), 'hh-ideas / weekly-report')
+  assert.equal(new URL(page.url()).pathname, '/zh/market/ideas/ideas/weekly-report/')
+  await page.locator('.hh-theme').click()
+  assert.equal(await page.evaluate(() => localStorage.getItem('hi-harness-theme')), 'dark')
+  await page.locator('.back').click()
+  await page.locator('.card:focus').waitFor()
+  assert.equal(await page.locator('h1').innerText(), messages['zh-CN'].hero)
+  assert.equal(await page.getByRole('searchbox').inputValue(), '周报')
+  assert.equal(await page.locator('[name=tag]').inputValue(), 'work')
+  assert.equal(await page.locator('[name=sort]').inputValue(), 'name')
+  await page.getByRole('searchbox').fill('unmatched')
+  await page.getByRole('button', { name: '清除筛选' }).click()
+  assert.equal(await page.locator('.card').count(), 6)
+  await page.setViewportSize({ width: 340, height: 600 })
+  await page.evaluate(() => scrollTo(0, 400))
+  await page.locator('.hh-language').click()
+  await page.getByText('Weekly report', { exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => scrollY), 400)
+  await page.reload()
+  await page.locator('.card').first().waitFor()
+  assert.equal(await page.getAttribute('html', 'data-theme'), 'dark')
+  await layout(page)
+})
+
+test('dedicated homes render all four mascots across languages and color schemes', async t => {
+  const { page, open } = await portal(t, { env: { PORTAL_MODE: 'multi-home' } })
+  for (const kind of kinds) {
+    for (const [locale, copy] of Object.entries(messages)) {
+      for (const theme of ['light', 'dark']) {
+        const prefix = locale === 'en' ? '' : '/zh'
+        await page.setViewportSize({ width: theme === 'dark' ? 320 : 1280, height: 760 })
+        await open(prefix + '/market/' + kind + 's/?theme=' + theme)
+        assert.equal(await page.getAttribute('html', 'data-theme'), theme)
+        assert.equal(await page.getAttribute('html', 'lang'), locale)
+        assert.equal(await page.locator('h1').innerText(), copy[kind + 's'])
+        const img = page.locator('.hero img')
+        await img.evaluate(node => node.decode())
+        assert.equal(await img.getAttribute('src'), '/assets/market-' + kind + 's-hi.png')
+        assert.equal(await img.evaluate(node => node.naturalWidth), 560)
+        assert.equal(await page.locator('.markets a').count(), 4)
+        assert(await page.locator('.card').count() >= 1)
+        await layout(page)
+      }
+    }
+  }
+  await page.locator('.card h2').first().evaluate(node => { node.textContent = 'A'.repeat(300) })
+  await layout(page)
+})
+
+test('hosted split retains locale and theme only, standalone hides navigation', async t => {
+  const config = structuredClone(defaults)
+  config.allowedOrigins = ['https://example.org']
+  config.routes.pet = { base: 'https://example.org/market/pets/' }
+  config.basePath = '/gallery/'
+  const env = { ENABLED_MARKETS: 'idea,theme,plugin' }
+  const { page, open, requests } = await portal(t, { env, config })
+  await open('/gallery/zh/market/?q=temp&tag=work&sort=name&theme=dark&extra=value')
+  const pet = page.locator('[data-kind="pet"]')
+  assert.equal(await pet.getAttribute('href'), 'https://example.org/zh/market/pets/?theme=dark')
+  await page.locator('.hh-theme').click()
+  assert.equal(await pet.getAttribute('href'), 'https://example.org/zh/market/pets/?theme=light')
+  assert(!requests.some(path => path.endsWith('/pet/index.json')))
+  const single = await portal(t, { env: { ENABLED_MARKETS: 'pet', SHOW_CROSS_NAV: 'false',
+    PORTAL_MODE: 'multi-home' } })
+  await single.open('/market/pets/')
+  assert.equal(await single.page.locator('nav').count(), 0)
+  assert.equal(await single.page.locator('.card').count(), 1)
+  assert.deepEqual(single.requests.filter(p => p.endsWith('/index.json')).map(p => p.split('/').at(-2)), ['pet'])
+})
+
+test('direct links and handoff text for every kind, safe themes and clipboard failure', async t => {
+  const { page, open, reports } = await portal(t)
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async text => { window.saved = text },
+    } })
+  })
+  for (const { ref, url } of vectors.accepted.slice(0, 6)) {
+    await open('/market/' + ref.kind + 's/' + ref.source + '/' + ref.slug + '/')
+    assert.equal(await page.locator('.primary').getAttribute('href'), url)
+    const fallback = page.locator('.actions button')
+    assert(await fallback.isVisible())
+    if (ref.kind === 'theme') {
+      await page.locator('.sample').first().waitFor()
+      assert.equal(await page.locator('.sample').count(), 2)
+      const color = await page.locator('.sample').last().evaluate(node => getComputedStyle(node).backgroundColor)
+      assert.equal(color, ref.slug === 'sea-glass' ? 'rgb(17, 38, 35)' : 'rgb(17, 29, 45)')
+    }
+    if (ref.kind === 'plugin' || ref.kind === 'idea') {
+      await fallback.click()
+      const expected = ref.kind === 'plugin' ? 'hh install @justfeng/hh-demo-clock@1.2.3'
+        : await page.locator('.draft').textContent()
+      assert.equal(await page.evaluate(() => window.saved), expected)
+    }
+    await layout(page)
+  }
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error() } })
+  await page.locator('.actions button').click()
+  await page.getByText(messages.en.denied).waitFor()
+  assert.deepEqual(reports, [])
+})
+
+test('verified pet frames, reduced motion and full ZIP download despite offline reporting', async t => {
+  const { page, open, reports } = await portal(t, { networkErrors: true })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open('/market/pets/pets/demo-pet/')
+  await page.getByRole('button', { name: 'Show next frame' }).click()
+  await page.locator('canvas:visible').waitFor()
+  assert.equal(await page.locator('canvas').evaluate(node => node.width), 200)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.getByRole('button', { name: 'Play greeting' }).click()
+  await page.getByRole('button', { name: 'Stop' }).click()
+  assert(await page.locator('.pet-stage img').isVisible())
+  assert.deepEqual(reports, [])
+  await page.context().addCookies([{ name: 'session', value: 'test', url: origin }])
+  const done = page.waitForEvent('download')
+  const report = page.waitForRequest('**/api/v1/stats/events')
+  await page.getByRole('button', { name: 'Download ZIP' }).click()
+  const download = await done
+  const bytes = readFileSync(await download.path())
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),
+    'b374f74f01104c6ae18f6224493444f524b416d280910cd6cc16f49c1714c928')
+  await report
+  assert.deepEqual(reports, [{ id: 'pet/pets/demo-pet', version: '1.0.0', event: 'download' }])
+  await page.getByText('Download started').waitFor()
+})
+
+test('governance hides, withdraws and restricts without breaking direct visits', async t => {
+  const { page, open } = await portal(t, { governed: true })
+  await open('/market/')
+  assert.equal(await page.locator('.card').count(), 4)
+  assert.equal(await page.locator('.card', { hasText: 'Reading notes' }).count(), 0)
+  await open('/market/ideas/ideas/reading-notes/')
+  assert(await page.locator('.draft').isVisible())
+  await open('/zh/market/plugins/plugins/demo-clock/')
+  assert.equal(await page.locator('h1').innerText(), messages['zh-CN'].withdrawn)
+  assert.equal(await page.locator('.actions').count(), 0)
+  await open('/market/themes/themes/demo-theme/')
+  assert.equal(await page.locator('.actions button:disabled').count(), 2)
+  assert.equal(await page.locator('a.primary').count(), 0)
+})
+
+test('loading, system preference, digest error and retry after offline failure', async t => {
+  const { page } = await portal(t, { networkErrors: true })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  let release
+  const blocked = new Promise(resolve => { release = resolve })
+  await page.route('**/current.json', async route => {
+    await blocked
+    await route.fulfill({ body: '{}', contentType: 'application/json' })
+  }, { times: 1 })
+  await page.goto(origin + '/market/', { waitUntil: 'domcontentloaded' })
+  await page.getByText('Loading market…').waitFor()
+  assert.equal(await page.getAttribute('html', 'data-theme'), 'dark')
+  release()
+  await page.getByText(messages.en.integrity).waitFor()
+  await page.route('**/current.json', route => route.abort(), { times: 1 })
+  await page.getByRole('button', { name: 'Reload' }).click()
+  await page.getByText(messages.en.failed).waitFor()
+  await page.getByRole('button', { name: 'Reload' }).click()
+  await page.locator('.card').first().waitFor()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.waitForSelector('html[data-theme="light"]')
+})
+
+test('admin shell callbacks, exact colors and disposal preserve host form state', async t => {
+  const { page, open } = await portal(t)
+  await open('/market/')
+  const result = await page.evaluate(async () => {
+    const { mountShell } = await import('/shell/index.js')
+    const root = document.createElement('div')
+    const input = document.createElement('input')
+    root.append(input)
+    document.body.append(root)
+    input.value = 'draft'
+    const events = []
+    const dispose = mountShell(root, { locale: 'en', theme: 'light', section: 'admin',
+      onLocale: value => events.push(value), onTheme: value => events.push(value) })
+    const colors = () => ['paper', 'surface', 'ink', 'soft', 'line', 'accent'].map(name =>
+      getComputedStyle(root).getPropertyValue('--' + name).trim())
+    const light = colors()
+    root.querySelector('.hh-language').click()
+    const toggle = root.querySelector('.hh-theme')
+    toggle.click()
+    const dark = colors()
+    const label = root.querySelector('.hh-section').textContent
+    dispose()
+    toggle.click()
+    return { events, light, dark, label, remaining: root.children.length, value: root.firstChild.value }
+  })
+  assert.deepEqual(result, { events: ['zh-CN', 'dark'], label: '管理后台', remaining: 1, value: 'draft',
+    light: ['#fff', '#f9f9fb', '#1c2024', '#60646c', '#d9d9e0', '#0d74ce'],
+    dark: ['#111113', '#18191b', '#edeef0', '#b0b4ba', '#363a3f', '#70b8ff'] })
+})
