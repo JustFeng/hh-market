@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+  "kind": "idea",
+  "items": [
+    {
+      "id": "idea/ideas/reading-notes",
+      "version": "1.0.0",
+      "copy": {
+        "en": {
+          "title": "Reading notes",
+          "summary": "Turn a passage into three takeaways and one open question."
+        },
+        "zh-CN": {
+          "title": "读书笔记",
+          "summary": "从一段文字中提炼三个要点和一个待思考的问题。"
+        }
+      },
+      "tags": [
+        "learning"
+      ],
+      "author": "Community",
+      "updatedAt": "2026-12-26T16:48:07.000Z",
+      "detailPath": "items/idea/ideas/reading-notes.json",
+      "detailSha256": "9ade59835dd44ae8ce8cde4fad3e60002e4db9679f11196e2877897c45e7d007",
+      "availability": "ready"
+    },
+    {
+      "id": "idea/ideas/weekly-report",
+      "version": "1.0.0",
+      "copy": {
+        "en": {
+          "title": "Weekly report",
+          "summary": "Open the built-in weekly review and choose your sources."
+        },
+        "zh-CN": {
+          "title": "周报",
+          "summary": "打开内置周报，选择本周要回顾的材料。"
+        }
+      },
+      "tags": [
+        "work"
+      ],
+      "author": "Community",
+      "updatedAt": "2026-12-26T16:48:07.000Z",
+      "detailPath": "items/idea/ideas/weekly-report.json",
+      "detailSha256": "151133575af1fe13be975e94862909f88e0f6c02235d22d06102e37d5fe34951",
+      "availability": "ready"
+    }
+  ]
+}

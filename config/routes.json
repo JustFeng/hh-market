@@ -1,0 +1,24 @@
+{
+  "enabledMarkets": [
+    "idea",
+    "pet",
+    "theme",
+    "plugin"
+  ],
+  "routes": {
+    "idea": {
+      "base": "/market/ideas/"
+    },
+    "pet": {
+      "base": "/market/pets/"
+    },
+    "theme": {
+      "base": "/market/themes/"
+    },
+    "plugin": {
+      "base": "/market/plugins/"
+    }
+  },
+  "basePath": "/",
+  "allowedOrigins": []
+}

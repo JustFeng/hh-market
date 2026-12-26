@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://market.example.org/contracts/v1/manifest.schema.json",
+  "title": "Manifest",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "registryId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "indexes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "pet",
+              "theme",
+              "plugin"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "sha256",
+          "count"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "idea"
+              },
+              "path": {
+                "const": "idea/index.json"
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "pet"
+              },
+              "path": {
+                "const": "pet/index.json"
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "theme"
+              },
+              "path": {
+                "const": "theme/index.json"
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "plugin"
+              },
+              "path": {
+                "const": "plugin/index.json"
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "allOf": [
+        {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "idea"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "pet"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "theme"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "plugin"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    },
+    "unlisted": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "const": "unlisted.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "withdrawn": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "const": "withdrawn.json"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "registryId",
+    "revision",
+    "indexes",
+    "unlisted",
+    "withdrawn"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Unlisted": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "items": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(?:idea|pet|theme|plugin)/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "detailPath": {
+                "type": "string",
+                "pattern": "^items/(?:idea|pet|theme|plugin)/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}\\.json$"
+              },
+              "detailSha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "view-only"
+                ]
+              }
+            },
+            "required": [
+              "detailPath",
+              "detailSha256",
+              "availability"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "revision",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "Withdrawn": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:idea|pet|theme|plugin)/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "revision",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

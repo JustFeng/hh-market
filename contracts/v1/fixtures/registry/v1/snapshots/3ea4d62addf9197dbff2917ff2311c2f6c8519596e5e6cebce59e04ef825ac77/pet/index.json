@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+  "kind": "pet",
+  "items": [
+    {
+      "id": "pet/pets/demo-pet",
+      "version": "1.0.0",
+      "copy": {
+        "en": {
+          "title": "Hi, the sprout",
+          "summary": "A little blue desktop companion that waves, waits and naps."
+        },
+        "zh-CN": {
+          "title": "小嗨·新芽",
+          "summary": "一只头顶新芽的蓝色桌宠，会招手、等待，也会打盹。"
+        }
+      },
+      "tags": [
+        "companion"
+      ],
+      "author": "hi harness contributors",
+      "updatedAt": "2026-12-26T16:48:08.000Z",
+      "thumbnail": {
+        "path": "objects/8179afb1e7ec14ef16a2ee16886d183a3c89642decf5a3f571a6989ed9600a86.png",
+        "sha256": "8179afb1e7ec14ef16a2ee16886d183a3c89642decf5a3f571a6989ed9600a86",
+        "bytes": 21759,
+        "mediaType": "image/png"
+      },
+      "detailPath": "items/pet/pets/demo-pet.json",
+      "detailSha256": "26326ffbc45081cbbc5a05b00282ed63f91995041995c91a2944a6a7dfbd8737",
+      "availability": "ready"
+    }
+  ]
+}

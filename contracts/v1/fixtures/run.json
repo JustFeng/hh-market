@@ -1,0 +1,15 @@
+{
+  "runId": "964ad00e-0fd2-43ce-bf36-fba24a954f53",
+  "state": "passed",
+  "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+  "governanceCommit": "d279ef0f558a45e8c80ba96659ea629aa15b5453",
+  "counts": {
+    "checked": 6,
+    "ready": 6,
+    "viewOnly": 0,
+    "hidden": 0,
+    "withdrawn": 0,
+    "rejected": 0
+  },
+  "issues": []
+}

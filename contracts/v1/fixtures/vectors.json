@@ -1,0 +1,248 @@
+{
+  "now": "2026-12-27T00:00:00.000Z",
+  "registryRoot": "registry/v1/",
+  "registryId": "demo",
+  "keyId": "p0-demo-1",
+  "publicKey": "demo-public.pem",
+  "algorithm": "Ed25519",
+  "tests": [
+    {
+      "name": "ready-reading-notes",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "idea",
+        "source": "ideas",
+        "slug": "reading-notes",
+        "version": "1.0.0"
+      },
+      "expected": "ready"
+    },
+    {
+      "name": "ready-weekly-report",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "idea",
+        "source": "ideas",
+        "slug": "weekly-report",
+        "version": "1.0.0"
+      },
+      "expected": "ready"
+    },
+    {
+      "name": "ready-demo-pet",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "pet",
+        "source": "pets",
+        "slug": "demo-pet",
+        "version": "1.0.0"
+      },
+      "expected": "ready"
+    },
+    {
+      "name": "ready-demo-theme",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "theme",
+        "source": "themes",
+        "slug": "demo-theme",
+        "version": "1.0.0"
+      },
+      "expected": "ready"
+    },
+    {
+      "name": "ready-sea-glass",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "theme",
+        "source": "themes",
+        "slug": "sea-glass",
+        "version": "1.0.0"
+      },
+      "expected": "ready"
+    },
+    {
+      "name": "ready-demo-clock",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "ready"
+    },
+    {
+      "name": "expired",
+      "current": "pointers/expired.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "expired"
+    },
+    {
+      "name": "bad-signature",
+      "current": "pointers/bad-signature.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "invalid_signature"
+    },
+    {
+      "name": "wrong-key",
+      "current": "pointers/wrong-key.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "invalid_signature"
+    },
+    {
+      "name": "rollback",
+      "current": "pointers/rollback.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "rollback"
+    },
+    {
+      "name": "bad-digest",
+      "current": "pointers/bad-digest.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "integrity_mismatch"
+    },
+    {
+      "name": "withdrawn",
+      "current": "pointers/governed.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "withdrawn"
+    },
+    {
+      "name": "hidden-direct",
+      "current": "pointers/governed.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "idea",
+        "source": "ideas",
+        "slug": "reading-notes",
+        "version": "1.0.0"
+      },
+      "expected": "ready"
+    },
+    {
+      "name": "view-only",
+      "current": "pointers/governed.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "theme",
+        "source": "themes",
+        "slug": "demo-theme",
+        "version": "1.0.0"
+      },
+      "expected": "view_only"
+    },
+    {
+      "name": "version-mismatch",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.4"
+      },
+      "expected": "version_mismatch"
+    },
+    {
+      "name": "rollback-keeps-withdrawal",
+      "current": "pointers/republished.json",
+      "minimumSequence": 43,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "plugins",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "withdrawn"
+    },
+    {
+      "name": "untrusted-source",
+      "current": "registry/v1/current.json",
+      "minimumSequence": 42,
+      "ref": {
+        "v": 1,
+        "registry": "demo",
+        "kind": "plugin",
+        "source": "other",
+        "slug": "demo-clock",
+        "version": "1.2.3"
+      },
+      "expected": "not_found"
+    }
+  ]
+}

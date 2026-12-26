@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "slug": "demo-theme",
+  "version": "1.0.0",
+  "kind": "theme",
+  "author": "Community",
+  "copy": {
+    "en": {
+      "title": "Sprout sky",
+      "summary": "Cool blues with a waving Hi in the corner."
+    },
+    "zh-CN": {
+      "title": "新芽晴空",
+      "summary": "清爽的蓝色搭配角落里招手的小嗨。"
+    }
+  },
+  "tags": [
+    "illustrated"
+  ],
+  "license": "Apache-2.0",
+  "id": "theme/themes/demo-theme",
+  "source": {
+    "sourceId": "themes",
+    "commit": "7b7c1815506a3d7691e762bca37d986f42937dc7",
+    "path": "items/demo-theme/market.json"
+  },
+  "updatedAt": "2026-12-26T16:48:08.000Z",
+  "preview": {
+    "image": {
+      "path": "objects/52e311718cf296734d63a635863f6c6561542c0a96f3ed3f3ba36e383269b9c9.png",
+      "sha256": "52e311718cf296734d63a635863f6c6561542c0a96f3ed3f3ba36e383269b9c9",
+      "bytes": 42456,
+      "mediaType": "image/png"
+    },
+    "alt": {
+      "en": "Hi waving",
+      "zh-CN": "小嗨在招手"
+    }
+  },
+  "data": {
+    "manifestId": "demo-theme",
+    "contentDigest": "33f68a49e62b0ea62efe3407da4d80836b2ce3132ba205ad12124867a4630d2f",
+    "archive": {
+      "path": "objects/f40469917679af507101e1f598828efe1084209e4da612a0e59723c6672c17ba.zip",
+      "sha256": "f40469917679af507101e1f598828efe1084209e4da612a0e59723c6672c17ba",
+      "bytes": 42698,
+      "mediaType": "application/zip"
+    },
+    "variants": [
+      "light",
+      "dark"
+    ]
+  }
+}

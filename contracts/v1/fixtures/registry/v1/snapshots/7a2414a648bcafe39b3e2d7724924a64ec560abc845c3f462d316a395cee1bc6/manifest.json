@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "registryId": "demo",
+  "revision": "7a2414a648bcafe39b3e2d7724924a64ec560abc845c3f462d316a395cee1bc6",
+  "indexes": [
+    {
+      "kind": "idea",
+      "path": "idea/index.json",
+      "sha256": "7649be072a95a4f443211a106711ee374ac3a0221b307a5c2459122ac8106c40",
+      "count": 1
+    },
+    {
+      "kind": "pet",
+      "path": "pet/index.json",
+      "sha256": "61a04a604e6fbf7363e9cc384d241a49c26a244572ebd2a4aeecf34eb624c18b",
+      "count": 1
+    },
+    {
+      "kind": "theme",
+      "path": "theme/index.json",
+      "sha256": "3a5c4c20c9bbe6b527997cb0cae25a977b8fba799564a58219433efd680cd624",
+      "count": 2
+    },
+    {
+      "kind": "plugin",
+      "path": "plugin/index.json",
+      "sha256": "dba00d367f05cc03388a3ecf1d66a66fbbf59a1798bd64e3df932f8b771ae7f7",
+      "count": 0
+    }
+  ],
+  "unlisted": {
+    "path": "unlisted.json",
+    "sha256": "8ea62c2420c6ed5ddf8918a5c81f46c96199fa81ae11977a4468b3f782ee819f"
+  },
+  "withdrawn": {
+    "path": "withdrawn.json",
+    "sha256": "c3fe2dde023e685ce92fa0eb763896784d881fd42af2787328e9f1f7e243590a"
+  }
+}

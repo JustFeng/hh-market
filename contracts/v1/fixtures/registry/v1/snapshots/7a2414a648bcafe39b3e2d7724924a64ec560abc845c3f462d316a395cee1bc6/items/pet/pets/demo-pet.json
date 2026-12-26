@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "slug": "demo-pet",
+  "version": "1.0.0",
+  "kind": "pet",
+  "author": "hi harness contributors",
+  "copy": {
+    "en": {
+      "title": "Hi, the sprout",
+      "summary": "A little blue desktop companion that waves, waits and naps."
+    },
+    "zh-CN": {
+      "title": "小嗨·新芽",
+      "summary": "一只头顶新芽的蓝色桌宠，会招手、等待，也会打盹。"
+    }
+  },
+  "tags": [
+    "companion"
+  ],
+  "license": "Apache-2.0",
+  "id": "pet/pets/demo-pet",
+  "source": {
+    "sourceId": "pets",
+    "commit": "1a1c3122d11ddfa3c53ace78d45f6bba5e16c7c1",
+    "path": "items/demo-pet/market.json"
+  },
+  "updatedAt": "2026-12-26T16:48:08.000Z",
+  "preview": {
+    "image": {
+      "path": "objects/8179afb1e7ec14ef16a2ee16886d183a3c89642decf5a3f571a6989ed9600a86.png",
+      "sha256": "8179afb1e7ec14ef16a2ee16886d183a3c89642decf5a3f571a6989ed9600a86",
+      "bytes": 21759,
+      "mediaType": "image/png"
+    },
+    "alt": {
+      "en": "Hi looking straight ahead",
+      "zh-CN": "正面看向你的小嗨"
+    }
+  },
+  "data": {
+    "manifestId": "demo-pet",
+    "contentDigest": "a9ed10f8348e6c4bf6286af8b09c8c6a30bd9843b53983a4e9a2c380d838205e",
+    "archive": {
+      "path": "objects/b374f74f01104c6ae18f6224493444f524b416d280910cd6cc16f49c1714c928.zip",
+      "sha256": "b374f74f01104c6ae18f6224493444f524b416d280910cd6cc16f49c1714c928",
+      "bytes": 5598810,
+      "mediaType": "application/zip"
+    },
+    "schemaVersion": 2,
+    "poster": {
+      "path": "objects/8179afb1e7ec14ef16a2ee16886d183a3c89642decf5a3f571a6989ed9600a86.png",
+      "sha256": "8179afb1e7ec14ef16a2ee16886d183a3c89642decf5a3f571a6989ed9600a86",
+      "bytes": 21759,
+      "mediaType": "image/png"
+    }
+  }
+}

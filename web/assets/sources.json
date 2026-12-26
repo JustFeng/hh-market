@@ -1,0 +1,50 @@
+{
+  "repository": "https://github.com/hi-harness/hi-harness",
+  "commit": "576d3445c3cfd90e621d2a6424af7451f549c298",
+  "files": {
+    "hi.png": {
+      "path": "website/assets/hi.png",
+      "sha256": "52e311718cf296734d63a635863f6c6561542c0a96f3ed3f3ba36e383269b9c9",
+      "license": "Apache-2.0"
+    },
+    "hi-avatar.webp": {
+      "path": "website/assets/hi-avatar.webp",
+      "sha256": "291db57a2b05e8925ceb0f82ce5fc4a3fa561cf6152926f0ebb859b0b1072976",
+      "license": "Apache-2.0"
+    },
+    "brand.png": {
+      "path": "website/assets/brand.png",
+      "sha256": "f784b987705ff602eac16bfe3807e1b4d9bf3345c79a84c0be49f75afc2853a0",
+      "license": "Apache-2.0"
+    },
+    "favicon.png": {
+      "path": "website/assets/favicon.png",
+      "sha256": "2930076122e4215b8621031e409e706141da043d0eff2ba31e51be354ce47c25",
+      "license": "Apache-2.0"
+    },
+    "companion.webp": {
+      "path": "website/assets/companion.webp",
+      "sha256": "50135834ba79a68b681bbad2565d24ea53ccf3d45f1f00b1760a921b5eea3c27",
+      "license": "Apache-2.0"
+    },
+    "zh/companion.webp": {
+      "path": "website/assets/zh/companion.webp",
+      "sha256": "473225376b33ae303b0b5362ed228244fe74fc99df187508c215b32f85f61dcc",
+      "license": "Apache-2.0"
+    },
+    "inter-latin.woff2": {
+      "path": "website/assets/inter-latin.woff2",
+      "sha256": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+      "license": "OFL-1.1"
+    },
+    "LICENSE.txt": {
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "INTER-LICENSE.txt": {
+      "path": "website/assets/home.css",
+      "extract": "Inter copyright and complete SIL OFL notice",
+      "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+    }
+  }
+}

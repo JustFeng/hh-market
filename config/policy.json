@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "registryId": "demo",
+  "publication": "local",
+  "maxConcurrentSources": 4,
+  "validitySeconds": 86400,
+  "retainSnapshots": 10,
+  "governanceRef": "refs/heads/governance",
+  "tags": [
+    "work",
+    "learning",
+    "companion",
+    "minimal",
+    "illustrated",
+    "utility"
+  ],
+  "codeRepos": {
+    "plugins": "JustFeng/hh-market-plugins"
+  },
+  "pluginEvidence": [
+    "provenance",
+    "reviewed-build"
+  ],
+  "distTags": [
+    "latest",
+    "next"
+  ],
+  "requireSelfContained": true,
+  "baseline": "576d3445c3cfd90e621d2a6424af7451f549c298"
+}

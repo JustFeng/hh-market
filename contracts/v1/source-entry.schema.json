@@ -1,0 +1,469 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://market.example.org/contracts/v1/source-entry.schema.json",
+  "title": "Source Entry",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "author": {
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^@<>\\x00-\\x1f\\x7f]+$"
+    },
+    "copy": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/Copy"
+        },
+        "zh-CN": {
+          "$ref": "#/$defs/Copy"
+        }
+      },
+      "required": [
+        "en",
+        "zh-CN"
+      ],
+      "additionalProperties": false
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,63}$"
+      },
+      "uniqueItems": true
+    },
+    "license": {
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*\\.(?:png|webp|jpe?g|gif)$"
+        },
+        "alt": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+            },
+            "zh-CN": {
+              "type": "string",
+              "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+            }
+          },
+          "required": [
+            "en",
+            "zh-CN"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "file",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "pet",
+        "theme",
+        "plugin"
+      ]
+    },
+    "version": {
+      "type": "string"
+    },
+    "target": {}
+  },
+  "required": [
+    "schemaVersion",
+    "slug",
+    "author",
+    "copy",
+    "tags",
+    "kind",
+    "version",
+    "target"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "kind": {
+          "const": "idea"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "target": {
+          "$ref": "#/$defs/IdeaTarget"
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "pet"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+        },
+        "target": {
+          "$ref": "#/$defs/PetTarget"
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "theme"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "target": {
+          "$ref": "#/$defs/ThemeTarget"
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "plugin"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+        },
+        "target": {
+          "$ref": "#/$defs/PluginTarget"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Copy": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        },
+        "summary": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        }
+      },
+      "required": [
+        "title",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "ReleaseLock": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": 1
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^(?!(?:node_modules|favicon\\.ico)$)(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$",
+              "maxLength": 214
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+            },
+            "pluginId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "distTag": {
+              "type": "string",
+              "enum": [
+                "latest",
+                "next"
+              ]
+            },
+            "integrity": {
+              "type": "string",
+              "pattern": "^sha512-[A-Za-z0-9+/]{85}[AQgw]==$"
+            },
+            "codeRepo": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "codeCommit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "tag": {
+              "type": "string",
+              "pattern": "^v(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "name",
+            "version",
+            "pluginId",
+            "distTag",
+            "integrity",
+            "codeRepo",
+            "codeCommit",
+            "tag"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": 1
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^(?!(?:node_modules|favicon\\.ico)$)(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$",
+              "maxLength": 214
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+            },
+            "pluginId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "distTag": {
+              "type": "string",
+              "enum": [
+                "latest",
+                "next"
+              ]
+            },
+            "integrity": {
+              "type": "string",
+              "pattern": "^sha512-[A-Za-z0-9+/]{85}[AQgw]==$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "name",
+            "version",
+            "pluginId",
+            "distTag",
+            "integrity"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SourceConfig": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "idea",
+            "pet",
+            "theme",
+            "plugin"
+          ]
+        },
+        "repo": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_-][a-zA-Z0-9._-]*$"
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^(?:[0-9a-f]{40}|refs/(?:heads|tags)/(?:[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*)$"
+        },
+        "root": {
+          "type": "string",
+          "pattern": "^(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*$"
+        },
+        "adapter": {
+          "type": "string",
+          "enum": [
+            "git-idea",
+            "git-theme",
+            "git-pet",
+            "git-npm"
+          ]
+        }
+      },
+      "required": [
+        "sourceId",
+        "kind",
+        "repo",
+        "ref",
+        "root",
+        "adapter"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "idea"
+            },
+            "adapter": {
+              "const": "git-idea"
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "pet"
+            },
+            "adapter": {
+              "const": "git-pet"
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "theme"
+            },
+            "adapter": {
+              "const": "git-theme"
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "plugin"
+            },
+            "adapter": {
+              "const": "git-npm"
+            }
+          }
+        }
+      ]
+    },
+    "IdeaTarget": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "registered"
+            },
+            "pluginId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "ideaId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            }
+          },
+          "required": [
+            "mode",
+            "pluginId",
+            "ideaId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "draft"
+            },
+            "files": {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*$"
+                },
+                "zh-CN": {
+                  "type": "string",
+                  "pattern": "^(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*$"
+                }
+              },
+              "required": [
+                "en",
+                "zh-CN"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode",
+            "files"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PetTarget": {
+      "type": "object",
+      "properties": {
+        "directory": {
+          "const": "package"
+        }
+      },
+      "required": [
+        "directory"
+      ],
+      "additionalProperties": false
+    },
+    "ThemeTarget": {
+      "type": "object",
+      "properties": {
+        "directory": {
+          "const": "package"
+        }
+      },
+      "required": [
+        "directory"
+      ],
+      "additionalProperties": false
+    },
+    "PluginTarget": {
+      "type": "object",
+      "properties": {
+        "lock": {
+          "const": "release.lock.json"
+        }
+      },
+      "required": [
+        "lock"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

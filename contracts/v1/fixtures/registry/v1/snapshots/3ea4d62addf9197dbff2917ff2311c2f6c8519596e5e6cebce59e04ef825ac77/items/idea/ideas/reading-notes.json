@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "slug": "reading-notes",
+  "version": "1.0.0",
+  "kind": "idea",
+  "author": "Community",
+  "copy": {
+    "en": {
+      "title": "Reading notes",
+      "summary": "Turn a passage into three takeaways and one open question."
+    },
+    "zh-CN": {
+      "title": "读书笔记",
+      "summary": "从一段文字中提炼三个要点和一个待思考的问题。"
+    }
+  },
+  "tags": [
+    "learning"
+  ],
+  "id": "idea/ideas/reading-notes",
+  "source": {
+    "sourceId": "ideas",
+    "commit": "2208b16fb81cd62585ebabb058d675d6e4607cb3",
+    "path": "items/reading-notes/market.json"
+  },
+  "updatedAt": "2026-12-26T16:48:07.000Z",
+  "data": {
+    "mode": "draft",
+    "text": {
+      "en": "Read the passage I share next. Summarize its three main ideas in your own words and suggest one question I can explore further. If a point is unclear, say what information is missing.\n",
+      "zh-CN": "请阅读我接下来分享的文字，用自己的话归纳三个要点，再提出一个值得继续探索的问题。遇到表述不清的地方，请指出还缺哪些信息。\n"
+    }
+  }
+}

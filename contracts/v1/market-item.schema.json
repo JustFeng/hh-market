@@ -1,0 +1,679 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://market.example.org/contracts/v1/market-item.schema.json",
+  "title": "Market Item",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "author": {
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^@<>\\x00-\\x1f\\x7f]+$"
+    },
+    "copy": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/Copy"
+        },
+        "zh-CN": {
+          "$ref": "#/$defs/Copy"
+        }
+      },
+      "required": [
+        "en",
+        "zh-CN"
+      ],
+      "additionalProperties": false
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,63}$"
+      },
+      "uniqueItems": true
+    },
+    "license": {
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^(?:idea|pet|theme|plugin)/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+    },
+    "updatedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?Z$",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(?:[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*/)*[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)*$"
+        },
+        "publicUrl": {
+          "type": "string",
+          "pattern": "^https://[a-zA-Z0-9.-]+/[A-Za-z0-9._~/-]+$",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "sourceId",
+        "commit",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "pin": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/Image"
+        },
+        "alt": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "string",
+              "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+            },
+            "zh-CN": {
+              "type": "string",
+              "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+            }
+          },
+          "required": [
+            "en",
+            "zh-CN"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "image",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "pet",
+        "theme",
+        "plugin"
+      ]
+    },
+    "version": {
+      "type": "string"
+    },
+    "data": {}
+  },
+  "required": [
+    "schemaVersion",
+    "slug",
+    "author",
+    "copy",
+    "tags",
+    "id",
+    "updatedAt",
+    "source",
+    "kind",
+    "version",
+    "data"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "kind": {
+          "const": "idea"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "data": {
+          "$ref": "#/$defs/IdeaData"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^idea/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "pet"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+        },
+        "data": {
+          "$ref": "#/$defs/PetData"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^pet/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "theme"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "data": {
+          "$ref": "#/$defs/ThemeData"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^theme/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "plugin"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+        },
+        "data": {
+          "$ref": "#/$defs/PluginData"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^plugin/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Copy": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        },
+        "summary": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        }
+      },
+      "required": [
+        "title",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "Image": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.png$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/png"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.webp$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/webp"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.jpe?g$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/jpeg"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.gif$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/gif"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "IdeaData": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "registered"
+            },
+            "pluginId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "ideaId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            }
+          },
+          "required": [
+            "mode",
+            "pluginId",
+            "ideaId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "const": "draft"
+            },
+            "text": {
+              "type": "object",
+              "properties": {
+                "en": {
+                  "type": "string",
+                  "pattern": "^(?=[\\s\\S]*\\S)[^\\x00]*$",
+                  "minLength": 1,
+                  "maxLength": 64000
+                },
+                "zh-CN": {
+                  "type": "string",
+                  "pattern": "^(?=[\\s\\S]*\\S)[^\\x00]*$",
+                  "minLength": 1,
+                  "maxLength": 64000
+                }
+              },
+              "required": [
+                "en",
+                "zh-CN"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PetData": {
+      "type": "object",
+      "properties": {
+        "manifestId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "contentDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "archive": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.zip$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "application/zip"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        },
+        "schemaVersion": {
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "poster": {
+          "$ref": "#/$defs/Image"
+        }
+      },
+      "required": [
+        "manifestId",
+        "contentDigest",
+        "archive",
+        "schemaVersion",
+        "poster"
+      ],
+      "additionalProperties": false
+    },
+    "ThemeData": {
+      "type": "object",
+      "properties": {
+        "manifestId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "contentDigest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "archive": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^objects/[a-f0-9]{64}\\.json$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65536
+                },
+                "mediaType": {
+                  "const": "application/json"
+                }
+              },
+              "required": [
+                "path",
+                "sha256",
+                "bytes",
+                "mediaType"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^objects/[a-f0-9]{64}\\.zip$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16777216
+                },
+                "mediaType": {
+                  "const": "application/zip"
+                }
+              },
+              "required": [
+                "path",
+                "sha256",
+                "bytes",
+                "mediaType"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "manifestId",
+        "contentDigest",
+        "archive",
+        "variants"
+      ],
+      "additionalProperties": false
+    },
+    "PluginData": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^(?!(?:node_modules|favicon\\.ico)$)(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$",
+          "maxLength": 214
+        },
+        "pluginId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "pluginKind": {
+          "type": "string",
+          "enum": [
+            "extension",
+            "channel"
+          ]
+        },
+        "distTag": {
+          "type": "string",
+          "enum": [
+            "latest",
+            "next"
+          ]
+        },
+        "integrity": {
+          "type": "string",
+          "pattern": "^sha512-[A-Za-z0-9+/]{85}[AQgw]==$"
+        },
+        "runtimeApi": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:http:register|tools:register|storage:read|storage:write|prompt:transform|hooks:listen|channel:register|channels:invoke|channels:deliver|channels:manage|events:read|secrets:manage|storage:intercept:(?!plugin_registry_v1$)[a-z][a-z0-9_-]{0,79})$"
+          },
+          "uniqueItems": true,
+          "maxItems": 32
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+          },
+          "uniqueItems": true
+        },
+        "os": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+          },
+          "uniqueItems": true
+        },
+        "cpu": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+          },
+          "uniqueItems": true
+        },
+        "node": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+        },
+        "evidence": {
+          "type": "string",
+          "enum": [
+            "provenance",
+            "reviewed-build",
+            "digest-only"
+          ]
+        },
+        "codeCommit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      },
+      "required": [
+        "name",
+        "pluginId",
+        "pluginKind",
+        "distTag",
+        "integrity",
+        "permissions",
+        "capabilities",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "evidence": {
+            "const": "digest-only"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "codeCommit": false
+        }
+      }
+    }
+  }
+}

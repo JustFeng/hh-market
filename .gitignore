@@ -1,0 +1,10 @@
+node_modules/
+dist/
+private/
+.runtime/
+.env
+.env.*
+*.key
+*.p12
+*.tsbuildinfo
+.DS_Store

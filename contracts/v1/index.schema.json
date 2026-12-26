@@ -1,0 +1,376 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://market.example.org/contracts/v1/index.schema.json",
+  "title": "Index",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "pet",
+        "theme",
+        "plugin"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Card"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "revision",
+    "kind",
+    "items"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "kind": {
+          "const": "idea"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^idea/"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+              },
+              "detailPath": {
+                "type": "string",
+                "pattern": "^items/idea/"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "pet"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^pet/"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+              },
+              "detailPath": {
+                "type": "string",
+                "pattern": "^items/pet/"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "theme"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^theme/"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+              },
+              "detailPath": {
+                "type": "string",
+                "pattern": "^items/theme/"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "plugin"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^plugin/"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+              },
+              "detailPath": {
+                "type": "string",
+                "pattern": "^items/plugin/"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Card": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(?:idea|pet|theme|plugin)/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+        },
+        "copy": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+                },
+                "summary": {
+                  "type": "string",
+                  "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+                }
+              },
+              "required": [
+                "title",
+                "summary"
+              ],
+              "additionalProperties": false
+            },
+            "zh-CN": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+                },
+                "summary": {
+                  "type": "string",
+                  "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+                }
+              },
+              "required": [
+                "title",
+                "summary"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "en",
+            "zh-CN"
+          ],
+          "additionalProperties": false
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "uniqueItems": true
+        },
+        "author": {
+          "type": "string",
+          "pattern": "^(?=.*\\S)[^@<>\\x00-\\x1f\\x7f]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?Z$",
+          "format": "date-time"
+        },
+        "pin": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "thumbnail": {
+          "$ref": "#/$defs/Image"
+        },
+        "detailPath": {
+          "type": "string",
+          "pattern": "^items/(?:idea|pet|theme|plugin)/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}\\.json$"
+        },
+        "detailSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "view-only"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "copy",
+        "tags",
+        "author",
+        "updatedAt",
+        "detailPath",
+        "detailSha256",
+        "availability"
+      ],
+      "additionalProperties": false
+    },
+    "Image": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.png$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/png"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.webp$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/webp"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.jpe?g$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/jpeg"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^objects/[a-f0-9]{64}\\.gif$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20971520
+            },
+            "mediaType": {
+              "const": "image/gif"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "mediaType"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

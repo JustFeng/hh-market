@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+  "kind": "theme",
+  "items": [
+    {
+      "id": "theme/themes/demo-theme",
+      "version": "1.0.0",
+      "copy": {
+        "en": {
+          "title": "Sprout sky",
+          "summary": "Cool blues with a waving Hi in the corner."
+        },
+        "zh-CN": {
+          "title": "新芽晴空",
+          "summary": "清爽的蓝色搭配角落里招手的小嗨。"
+        }
+      },
+      "tags": [
+        "illustrated"
+      ],
+      "author": "Community",
+      "updatedAt": "2026-12-26T16:48:08.000Z",
+      "thumbnail": {
+        "path": "objects/52e311718cf296734d63a635863f6c6561542c0a96f3ed3f3ba36e383269b9c9.png",
+        "sha256": "52e311718cf296734d63a635863f6c6561542c0a96f3ed3f3ba36e383269b9c9",
+        "bytes": 42456,
+        "mediaType": "image/png"
+      },
+      "detailPath": "items/theme/themes/demo-theme.json",
+      "detailSha256": "9d9431ff9c631e8b546f7ab746afd32dc873738515fdef3b271d8df65f935ee3",
+      "availability": "ready"
+    },
+    {
+      "id": "theme/themes/sea-glass",
+      "version": "1.0.0",
+      "copy": {
+        "en": {
+          "title": "Sea glass",
+          "summary": "Soft jade accents for light and dark conversations."
+        },
+        "zh-CN": {
+          "title": "海玻璃",
+          "summary": "用温和的青绿色点亮浅色和深色对话。"
+        }
+      },
+      "tags": [
+        "minimal"
+      ],
+      "author": "Community",
+      "updatedAt": "2026-12-26T16:48:08.000Z",
+      "detailPath": "items/theme/themes/sea-glass.json",
+      "detailSha256": "af9c0d6f9f96de6de5c6f1eec043125b94c78bd0fc1edb31f28cbd9e2853478a",
+      "availability": "ready"
+    }
+  ]
+}

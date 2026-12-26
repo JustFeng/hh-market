@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "slug": "demo-clock",
+  "version": "1.2.3",
+  "kind": "plugin",
+  "author": "Community",
+  "copy": {
+    "en": {
+      "title": "Runtime clock",
+      "summary": "Read the current time from your Runtime and display it in UTC."
+    },
+    "zh-CN": {
+      "title": "运行时时钟",
+      "summary": "从运行服务读取当前时间，以协调世界时显示。"
+    }
+  },
+  "tags": [
+    "utility"
+  ],
+  "id": "plugin/plugins/demo-clock",
+  "source": {
+    "sourceId": "plugins",
+    "commit": "6fcc95e9776d53a478b8b94ef4f0c95bac282b52",
+    "path": "items/demo-clock/market.json"
+  },
+  "updatedAt": "2026-12-26T16:48:07.000Z",
+  "data": {
+    "name": "@justfeng/hh-demo-clock",
+    "pluginId": "demo-clock",
+    "pluginKind": "extension",
+    "distTag": "latest",
+    "integrity": "sha512-eoZnL8XXIrHNRYLQxFlviasx6rKDjO1eD4138nJUC0lFlZxemD5vUl3GqOJXvzM77f41CS7O3HWb8xjGBQq5CQ==",
+    "runtimeApi": "^1.1.0",
+    "permissions": [
+      "http:register"
+    ],
+    "capabilities": [
+      "http:register"
+    ],
+    "evidence": "reviewed-build",
+    "codeCommit": "575a9f8823494c8e066f95e36bda17f37863927a"
+  }
+}

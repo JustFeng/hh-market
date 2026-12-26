@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "revision": "7a2414a648bcafe39b3e2d7724924a64ec560abc845c3f462d316a395cee1bc6",
+  "items": {
+    "idea/ideas/reading-notes": {
+      "detailPath": "items/idea/ideas/reading-notes.json",
+      "detailSha256": "9ade59835dd44ae8ce8cde4fad3e60002e4db9679f11196e2877897c45e7d007",
+      "availability": "ready"
+    }
+  }
+}

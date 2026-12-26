@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "registryId": "demo",
+  "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+  "sequence": 42,
+  "manifestSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "issuedAt": "2026-12-26T17:00:00.000Z",
+  "expiresAt": "2026-12-27T17:00:00.000Z",
+  "keyId": "p0-demo-1",
+  "signature": "htmdS6sImwqO8fQGmn3oDnIMgty4cpH2t+CCa6JWjAeerXY9gZvVdXAHqncXFul7oaSfu9P6yI8MGfrIXirTCA=="
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "sourceId": "ideas",
+    "kind": "idea",
+    "repo": "JustFeng/hh-market-ideas",
+    "ref": "refs/heads/main",
+    "root": "items",
+    "adapter": "git-idea"
+  },
+  {
+    "sourceId": "pets",
+    "kind": "pet",
+    "repo": "JustFeng/hh-market-pets",
+    "ref": "refs/heads/main",
+    "root": "items",
+    "adapter": "git-pet"
+  },
+  {
+    "sourceId": "themes",
+    "kind": "theme",
+    "repo": "JustFeng/hh-market-themes",
+    "ref": "refs/heads/main",
+    "root": "items",
+    "adapter": "git-theme"
+  },
+  {
+    "sourceId": "plugins",
+    "kind": "plugin",
+    "repo": "JustFeng/hh-market-plugins",
+    "ref": "refs/heads/main",
+    "root": "items",
+    "adapter": "git-npm"
+  }
+]

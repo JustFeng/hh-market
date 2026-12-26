@@ -1,0 +1,768 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Market bridge",
+    "version": "1.0.0",
+    "description": "Authenticated Gateway requests from the desktop SDK. Bind all operations to the current identity, Runtime and assistant. Resolve the trusted registry configuration again before confirmation. Only the plugin installation operation can write."
+  },
+  "servers": [
+    {
+      "url": "/v1/market"
+    }
+  ],
+  "security": [
+    {
+      "gateway": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "gateway": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Reuse the configured Gateway authentication and identity context. No credentials in the link."
+      }
+    },
+    "schemas": {
+      "MarketRef": {
+        "type": "object",
+        "properties": {
+          "v": {
+            "const": 1
+          },
+          "registry": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "pet",
+              "theme",
+              "plugin"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,63}$"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "v",
+          "registry",
+          "kind",
+          "source",
+          "slug",
+          "version"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "idea"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "pet"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "theme"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+              }
+            }
+          },
+          {
+            "properties": {
+              "kind": {
+                "const": "plugin"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+              }
+            }
+          }
+        ]
+      },
+      "MarketItem": {
+        "$ref": "./market-item.schema.json"
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_request",
+                  "invalid_ref",
+                  "unauthenticated",
+                  "forbidden",
+                  "untrusted_registry",
+                  "not_found",
+                  "conflict",
+                  "version_mismatch",
+                  "stale_preview",
+                  "installation_changed",
+                  "withdrawn",
+                  "incompatible",
+                  "integrity_mismatch",
+                  "invalid_signature",
+                  "expired",
+                  "rollback",
+                  "view_only",
+                  "invalid_catalog",
+                  "not_implemented",
+                  "unavailable"
+                ]
+              },
+              "field": {
+                "type": "string",
+                "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+              },
+              "requestId": {
+                "type": "string",
+                "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+              }
+            },
+            "required": [
+              "code",
+              "requestId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "ResolveInput": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "$ref": "#/components/schemas/MarketRef"
+          }
+        },
+        "required": [
+          "ref"
+        ],
+        "additionalProperties": false
+      },
+      "Resolved": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "detailSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "item": {
+            "$ref": "#/components/schemas/MarketItem"
+          }
+        },
+        "required": [
+          "revision",
+          "detailSha256",
+          "item"
+        ],
+        "additionalProperties": false
+      },
+      "ArchiveInput": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarketRef"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "pet",
+                      "theme"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "detailSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "ref",
+          "revision",
+          "detailSha256"
+        ],
+        "additionalProperties": false
+      },
+      "PluginInput": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarketRef"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "plugin"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "detailSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "installationId": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f-]{36}$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allow": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:http:register|tools:register|storage:read|storage:write|prompt:transform|hooks:listen|channel:register|channels:invoke|channels:deliver|channels:manage|events:read|secrets:manage|storage:intercept:(?!plugin_registry_v1$)[a-z][a-z0-9_-]{0,79})$"
+            },
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 37
+          }
+        },
+        "required": [
+          "ref",
+          "revision",
+          "detailSha256",
+          "installationId"
+        ],
+        "additionalProperties": false
+      },
+      "InstallResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^(?!(?:node_modules|favicon\\.ico)$)(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$",
+                "maxLength": 214
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+              },
+              "pluginId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "state": {
+                "const": "enabled"
+              }
+            },
+            "required": [
+              "name",
+              "version",
+              "pluginId",
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "const": "approval_required"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+              },
+              "requiredPermissions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(?:http:register|tools:register|storage:read|storage:write|prompt:transform|hooks:listen|channel:register|channels:invoke|channels:deliver|channels:manage|events:read|secrets:manage|storage:intercept:(?!plugin_registry_v1$)[a-z][a-z0-9_-]{0,79})$"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "state",
+              "version",
+              "requiredPermissions"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "state": {
+                "const": "failed"
+              },
+              "error": {
+                "type": "string",
+                "enum": [
+                  "download_failed",
+                  "activation_failed",
+                  "invalid_package",
+                  "conflict",
+                  "incompatible_runtime",
+                  "restore_failed"
+                ]
+              },
+              "requiredRuntimeApi": {
+                "type": "string",
+                "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+              },
+              "runtimeApiVersion": {
+                "type": "string",
+                "pattern": "^(?=.*\\S)[^<>\\x00-\\x1f\\x7f]+$"
+              }
+            },
+            "required": [
+              "state",
+              "error"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "paths": {
+    "/resolve": {
+      "post": {
+        "operationId": "resolveMarketItem",
+        "description": "Check the latest signed pointer, status, version and digest chain. No module execution or writes.",
+        "responses": {
+          "200": {
+            "description": "Verified item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resolved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request / invalid_ref",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden / untrusted_registry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict / version_mismatch / stale_preview / installation_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "incompatible / integrity_mismatch / invalid_signature / expired / rollback / view_only / invalid_catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "not_implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/archive": {
+      "post": {
+        "operationId": "readMarketArchive",
+        "description": "Resolve again and compare both preview fields. Only pets and themes qualify. Use the existing asset import flow.",
+        "responses": {
+          "200": {
+            "description": "Verified archive or unchanged color-only theme JSON. The response media type and byte length match the FileRef.",
+            "headers": {
+              "Content-Length": {
+                "description": "Exact bytes",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "required": true
+              }
+            },
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request / invalid_ref",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden / untrusted_registry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict / version_mismatch / stale_preview / installation_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "incompatible / integrity_mismatch / invalid_signature / expired / rollback / view_only / invalid_catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "not_implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plugin-install": {
+      "post": {
+        "operationId": "installMarketPlugin",
+        "description": "Require plugin management and Runtime install permissions. Resolve the exact package and SRI from trusted data. Require null for a new installation. Recheck consent and the installed instance on a retry. Reject unverified bytes before import.",
+        "responses": {
+          "200": {
+            "description": "Installation outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request / invalid_ref",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden / untrusted_registry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "conflict / version_mismatch / stale_preview / installation_changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "incompatible / integrity_mismatch / invalid_signature / expired / rollback / view_only / invalid_catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "not_implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginInput"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "revision": "7a2414a648bcafe39b3e2d7724924a64ec560abc845c3f462d316a395cee1bc6",
+  "kind": "idea",
+  "items": [
+    {
+      "id": "idea/ideas/weekly-report",
+      "version": "1.0.0",
+      "copy": {
+        "en": {
+          "title": "Weekly report",
+          "summary": "Open the built-in weekly review and choose your sources."
+        },
+        "zh-CN": {
+          "title": "周报",
+          "summary": "打开内置周报，选择本周要回顾的材料。"
+        }
+      },
+      "tags": [
+        "work"
+      ],
+      "author": "Community",
+      "updatedAt": "2026-12-26T16:48:07.000Z",
+      "detailPath": "items/idea/ideas/weekly-report.json",
+      "detailSha256": "151133575af1fe13be975e94862909f88e0f6c02235d22d06102e37d5fe34951",
+      "availability": "ready"
+    }
+  ]
+}

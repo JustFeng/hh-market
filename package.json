@@ -1,0 +1,24 @@
+{
+  "name": "hh-market",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && pnpm check:contracts",
+    "check:contracts": "node --experimental-strip-types tools/check-contracts.ts"
+  },
+  "dependencies": {
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "json-canonicalize": "1.2.0"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "12.1.0",
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}
