@@ -12,6 +12,7 @@ import {
   type Document,
 } from './contracts/files.ts'
 import { checkVectors } from './contracts/vectors.ts'
+import { checkCatalog, checkStats } from './contracts/http.ts'
 
 for (const spec of ['admin', 'bridge']) {
   const file = spec + '.openapi.json'
@@ -28,7 +29,9 @@ function matches(name: string, data: unknown) {
   const [api, type] = name.split('.')
   const validator = ajv.getSchema(api + '.openapi.json#/$defs/' + type)
   assert(validator, name)
-  return validator(data)
+  const result = validator(data)
+  assert(typeof result === 'boolean', 'Contract validators must run synchronously')
+  return result
 }
 
 const sources = read(resolve(root, 'config/sources.json'))
@@ -61,7 +64,13 @@ assert(matches('admin.SyncInput', { mode: 'check' }))
 assert(!matches('admin.SyncInput', { mode: 'publish', url: 'other' }))
 
 const { entries, revision } = checkVectors()
+checkCatalog(matches)
+checkStats(matches)
 const links = read(resolve(contracts, 'links.json'))
+assert.equal(links.scheme, 'hiharness')
+assert.equal(links.host, 'market')
+assert.equal(links.path, '/open')
+assert(links.accepted.some(({ ref }: Document) => ref.kind === 'pet'))
 const prefix = links.scheme + '://' + links.host + links.path + '?'
 function parseLink(url: string): Document | string {
   if (Buffer.byteLength(url) > links.maxBytes || !url.startsWith(prefix) || /[#\s]/.test(url)) {
@@ -118,7 +127,7 @@ validate(
   false,
 )
 console.log(
-  '7 schemas, 2 OpenAPI documents,',
+  '8 schemas, 2 OpenAPI documents,',
   links.accepted.length + links.rejected.length,
   'link cases and website checksums passed',
 )

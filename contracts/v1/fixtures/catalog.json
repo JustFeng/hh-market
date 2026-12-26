@@ -1,0 +1,152 @@
+{
+  "current": {
+    "schemaVersion": 1,
+    "registryId": "demo",
+    "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+    "sequence": 42,
+    "manifestSha256": "9996f297d13a506afde1359a44e844828bde34601885b29d6c4115b01cc0ed0e",
+    "issuedAt": "2026-12-26T17:00:00.000Z",
+    "expiresAt": "2026-12-27T17:00:00.000Z",
+    "keyId": "p0-demo-1",
+    "signature": "YaAzKaAOvu6mBYuQpzEeR16cBT1wgRJ4R2pJcXcSLzgg1FWkTNOwUFcjqxXqa9q1A5Yi1uQk2ViHNQ+fNKg6BA=="
+  },
+  "indexes": [
+    {
+      "schemaVersion": 1,
+      "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+      "kind": "idea",
+      "items": [
+        {
+          "id": "idea/ideas/reading-notes",
+          "version": "1.0.0",
+          "copy": {
+            "en": {
+              "title": "Reading notes",
+              "summary": "Turn a passage into three takeaways and one open question."
+            },
+            "zh-CN": {
+              "title": "读书笔记",
+              "summary": "从一段文字中提炼三个要点和一个待思考的问题。"
+            }
+          },
+          "tags": [
+            "learning"
+          ],
+          "author": "Community",
+          "updatedAt": "2026-12-26T16:48:07.000Z",
+          "detailPath": "items/idea/ideas/reading-notes.json",
+          "detailSha256": "9ade59835dd44ae8ce8cde4fad3e60002e4db9679f11196e2877897c45e7d007",
+          "availability": "ready"
+        },
+        {
+          "id": "idea/ideas/weekly-report",
+          "version": "1.0.0",
+          "copy": {
+            "en": {
+              "title": "Weekly report",
+              "summary": "Open the built-in weekly review and choose your sources."
+            },
+            "zh-CN": {
+              "title": "周报",
+              "summary": "打开内置周报，选择本周要回顾的材料。"
+            }
+          },
+          "tags": [
+            "work"
+          ],
+          "author": "Community",
+          "updatedAt": "2026-12-26T16:48:07.000Z",
+          "detailPath": "items/idea/ideas/weekly-report.json",
+          "detailSha256": "151133575af1fe13be975e94862909f88e0f6c02235d22d06102e37d5fe34951",
+          "availability": "ready"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+      "kind": "theme",
+      "items": [
+        {
+          "id": "theme/themes/demo-theme",
+          "version": "1.0.0",
+          "copy": {
+            "en": {
+              "title": "Sprout sky",
+              "summary": "Cool blues with a waving Hi in the corner."
+            },
+            "zh-CN": {
+              "title": "新芽晴空",
+              "summary": "清爽的蓝色搭配角落里招手的小嗨。"
+            }
+          },
+          "tags": [
+            "illustrated"
+          ],
+          "author": "Community",
+          "updatedAt": "2026-12-26T16:48:08.000Z",
+          "thumbnail": {
+            "path": "objects/52e311718cf296734d63a635863f6c6561542c0a96f3ed3f3ba36e383269b9c9.png",
+            "sha256": "52e311718cf296734d63a635863f6c6561542c0a96f3ed3f3ba36e383269b9c9",
+            "bytes": 42456,
+            "mediaType": "image/png"
+          },
+          "detailPath": "items/theme/themes/demo-theme.json",
+          "detailSha256": "9d9431ff9c631e8b546f7ab746afd32dc873738515fdef3b271d8df65f935ee3",
+          "availability": "ready"
+        },
+        {
+          "id": "theme/themes/sea-glass",
+          "version": "1.0.0",
+          "copy": {
+            "en": {
+              "title": "Sea glass",
+              "summary": "Soft jade accents for light and dark conversations."
+            },
+            "zh-CN": {
+              "title": "海玻璃",
+              "summary": "用温和的青绿色点亮浅色和深色对话。"
+            }
+          },
+          "tags": [
+            "minimal"
+          ],
+          "author": "Community",
+          "updatedAt": "2026-12-26T16:48:08.000Z",
+          "detailPath": "items/theme/themes/sea-glass.json",
+          "detailSha256": "af9c0d6f9f96de6de5c6f1eec043125b94c78bd0fc1edb31f28cbd9e2853478a",
+          "availability": "ready"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "revision": "3ea4d62addf9197dbff2917ff2311c2f6c8519596e5e6cebce59e04ef825ac77",
+      "kind": "plugin",
+      "items": [
+        {
+          "id": "plugin/plugins/demo-clock",
+          "version": "1.2.3",
+          "copy": {
+            "en": {
+              "title": "Runtime clock",
+              "summary": "Read the current time from your Runtime and display it in UTC."
+            },
+            "zh-CN": {
+              "title": "运行时时钟",
+              "summary": "从运行服务读取当前时间，以协调世界时显示。"
+            }
+          },
+          "tags": [
+            "utility"
+          ],
+          "author": "Community",
+          "updatedAt": "2026-12-26T16:48:07.000Z",
+          "detailPath": "items/plugin/plugins/demo-clock.json",
+          "detailSha256": "e76214efc596240801bd24c103c2963fa2c3db99f9393f226b08d03111d0fb05",
+          "availability": "ready"
+        }
+      ]
+    }
+  ]
+}

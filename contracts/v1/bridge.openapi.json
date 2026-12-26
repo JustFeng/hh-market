@@ -388,10 +388,225 @@
             "additionalProperties": false
           }
         ]
+      },
+      "CatalogIndex": {
+        "allOf": [
+          {
+            "$ref": "./index.schema.json"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "idea",
+                  "theme",
+                  "plugin"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Catalog": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "./current.schema.json"
+          },
+          "indexes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogIndex"
+            },
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1
+              },
+              {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "allOf": [
+                  {
+                    "type": "array",
+                    "contains": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "idea"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "minContains": 1,
+                    "maxContains": 1
+                  },
+                  {
+                    "type": "array",
+                    "contains": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "theme"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "minContains": 1,
+                    "maxContains": 1
+                  },
+                  {
+                    "type": "array",
+                    "contains": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "plugin"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    },
+                    "minContains": 1,
+                    "maxContains": 1
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "current",
+          "indexes"
+        ],
+        "additionalProperties": false,
+        "description": "The signed registry pointer and the requested verified indexes. All revisions must equal current.revision. Include empty indexes. Never return a pet index, hidden cards or withdrawn items."
       }
     }
   },
   "paths": {
+    "/catalog": {
+      "get": {
+        "operationId": "getMarketCatalog",
+        "summary": "Browse verified ideas, themes and plugins in the app",
+        "description": "Resolve only a configured registry. Verify the current signature, lifetime and sequence, the manifest digest, both governance files and the selected index bytes before returning any cards. Omit kind to request all three app categories. An explicit pet kind is invalid. Search localized titles, summaries and tags on the returned cards. Do not fetch archives, import code or install anything. Re-resolve an item for preview and confirmation.",
+        "parameters": [
+          {
+            "name": "registry",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "description": "Trusted registry ID from the application configuration."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "idea",
+                "theme",
+                "plugin"
+              ]
+            },
+            "description": "Return just this category. Omit to get idea, theme and plugin together."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified catalog for in-app browsing.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Revalidate before reusing a catalog.",
+                "schema": {
+                  "const": "no-cache"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request, including an explicit pet kind, duplicate or unknown query keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden or untrusted_registry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_signature, expired, rollback, integrity_mismatch or invalid_catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "not_implemented",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/resolve": {
       "post": {
         "operationId": "resolveMarketItem",

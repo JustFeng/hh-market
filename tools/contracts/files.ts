@@ -36,6 +36,7 @@ const schemaNames = [
   'index',
   'market-item',
   'source-entry',
+  'stats',
   'override',
   'run',
 ]

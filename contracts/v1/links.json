@@ -1,5 +1,5 @@
 {
-  "scheme": "hiharness-market-dev",
+  "scheme": "hiharness",
   "host": "market",
   "path": "/open",
   "maxBytes": 2048,
@@ -13,7 +13,7 @@
   ],
   "accepted": [
     {
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=idea&source=ideas&slug=reading-notes&version=1.0.0",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=idea&source=ideas&slug=reading-notes&version=1.0.0",
       "ref": {
         "v": 1,
         "registry": "demo",
@@ -24,7 +24,7 @@
       }
     },
     {
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=idea&source=ideas&slug=weekly-report&version=1.0.0",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=idea&source=ideas&slug=weekly-report&version=1.0.0",
       "ref": {
         "v": 1,
         "registry": "demo",
@@ -35,7 +35,7 @@
       }
     },
     {
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=pet&source=pets&slug=demo-pet&version=1.0.0",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=pet&source=pets&slug=demo-pet&version=1.0.0",
       "ref": {
         "v": 1,
         "registry": "demo",
@@ -46,7 +46,7 @@
       }
     },
     {
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=theme&source=themes&slug=demo-theme&version=1.0.0",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=theme&source=themes&slug=demo-theme&version=1.0.0",
       "ref": {
         "v": 1,
         "registry": "demo",
@@ -57,7 +57,7 @@
       }
     },
     {
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=theme&source=themes&slug=sea-glass&version=1.0.0",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=theme&source=themes&slug=sea-glass&version=1.0.0",
       "ref": {
         "v": 1,
         "registry": "demo",
@@ -68,7 +68,7 @@
       }
     },
     {
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "ref": {
         "v": 1,
         "registry": "demo",
@@ -79,7 +79,7 @@
       }
     },
     {
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo%2Dclock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo%2Dclock&version=1.2.3",
       "ref": {
         "v": 1,
         "registry": "demo",
@@ -98,107 +98,107 @@
     },
     {
       "name": "wrong-host",
-      "url": "hiharness-market-dev://other/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://other/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "wrong-path",
-      "url": "hiharness-market-dev://market/other?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/other?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "path-normalization",
-      "url": "hiharness-market-dev://market/test/../open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/test/../open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "user-info",
-      "url": "hiharness-market-dev://example@market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://example@market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "port",
-      "url": "hiharness-market-dev://market:443/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market:443/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "fragment",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3#part",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3#part",
       "code": "invalid_ref"
     },
     {
       "name": "duplicate",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3&v=1",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3&v=1",
       "code": "invalid_ref"
     },
     {
       "name": "duplicate-encoded",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3&%76=1",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3&%76=1",
       "code": "invalid_ref"
     },
     {
       "name": "missing",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "empty",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "unknown-parameter",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3&next=example",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3&next=example",
       "code": "invalid_ref"
     },
     {
       "name": "invalid-utf8",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=%FF&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=%FF&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "truncated-escape",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo%&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo%&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "double-encoding",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo%252Dclock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo%252Dclock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "path-injection",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=%2E%2E%2Fdemo-clock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=%2E%2E%2Fdemo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "bad-identifier",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=Demo_clock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=Demo_clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "wrong-kind",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=other&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=other&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "wrong-protocol",
-      "url": "hiharness-market-dev://market/open?v=2&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/open?v=2&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "too-long",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd&version=1.2.3",
       "code": "invalid_ref"
     },
     {
       "name": "registry",
-      "url": "hiharness-market-dev://market/open?v=1&registry=unknown&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
+      "url": "hiharness://market/open?v=1&registry=unknown&kind=plugin&source=plugins&slug=demo-clock&version=1.2.3",
       "code": "untrusted_registry"
     },
     {
       "name": "version",
-      "url": "hiharness-market-dev://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.4",
+      "url": "hiharness://market/open?v=1&registry=demo&kind=plugin&source=plugins&slug=demo-clock&version=1.2.4",
       "code": "version_mismatch"
     }
   ]

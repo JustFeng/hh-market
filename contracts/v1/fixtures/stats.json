@@ -1,0 +1,69 @@
+{
+  "events": [
+    {
+      "id": "plugin/plugins/demo-clock",
+      "version": "1.2.3",
+      "event": "download"
+    },
+    {
+      "id": "plugin/plugins/demo-clock",
+      "version": "1.2.3",
+      "event": "install"
+    },
+    {
+      "id": "theme/themes/sea-glass",
+      "version": "1.0.0",
+      "event": "download"
+    },
+    {
+      "id": "pet/pets/demo-pet",
+      "version": "1.0.0",
+      "event": "download"
+    }
+  ],
+  "summary": {
+    "items": [
+      {
+        "day": "2026-12-27",
+        "id": "pet/pets/demo-pet",
+        "version": "1.0.0",
+        "downloads": 1,
+        "installs": 0,
+        "updates": 0
+      },
+      {
+        "day": "2026-12-27",
+        "id": "plugin/plugins/demo-clock",
+        "version": "1.2.3",
+        "downloads": 1,
+        "installs": 1,
+        "updates": 0
+      },
+      {
+        "day": "2026-12-27",
+        "id": "theme/themes/sea-glass",
+        "version": "1.0.0",
+        "downloads": 1,
+        "installs": 0,
+        "updates": 0
+      },
+      {
+        "day": "2026-12-26",
+        "id": "plugin/plugins/demo-clock",
+        "version": "1.2.2",
+        "downloads": 1,
+        "installs": 1,
+        "updates": 0
+      },
+      {
+        "day": "2026-12-26",
+        "id": "plugin/plugins/demo-clock",
+        "version": "1.2.3",
+        "downloads": 2,
+        "installs": 0,
+        "updates": 1
+      }
+    ],
+    "nextCursor": null
+  }
+}

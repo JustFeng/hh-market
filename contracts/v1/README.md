@@ -15,6 +15,8 @@ All JSON uses UTF-8 without a byte order mark. Reject duplicate keys, extra fiel
 | Private sync result | [Run](run.schema.json) |
 | HTTP | [Administration](admin.openapi.json) and [authenticated Gateway bridge](bridge.openapi.json) |
 | App links | [Accepted and rejected vectors](links.json) |
+| In-app discovery | [Catalog sample](fixtures/catalog.json) and `Catalog` in the [bridge](bridge.openapi.json) |
+| Anonymous statistics | [Wire schema](stats.schema.json), [SQLite table](stats.sqlite.sql) and [samples](fixtures/stats.json) |
 
 Validate field relationships after schema validation. Require the entry slug, directory, source kind, normalized ID, manifest identity, version and signed detail path to agree. A private source omits `publicUrl`. The source path names the repository-relative `market.json`. Use the latest effective content commit time for `updatedAt`. A pet version is an opaque string. Keep the registry version, lock, tag, plugin metadata and exported manifest consistent. A code-backed lock carries all three of `codeRepo`, `codeCommit` and `tag`. A digest-only lock omits all three and allows viewing only.
 
@@ -32,10 +34,28 @@ The [fixture registry](fixtures/registry/v1/) is a complete offline test tree. S
 
 The baseline fixture has all six entries at sequence 42. The governed snapshot hides the reading draft, withdraws the clock and makes the illustrated theme view-only. Sequence 44 preserves those restrictions. Bad signatures, a wrong signing key, expiry, rollback, a bad manifest digest and a mismatched version have separate expectations. Use these fixtures with the test clock even after the example pointer expires.
 
+## Discovery in the app
+
+Open a preview with `hiharness://market/open?v=1&registry=demo&kind=pet&source=pets&slug=demo-pet&version=1.0.0`. The same route handles ideas, themes and plugins. A link grants no installation rights. Pet discovery stays on the web. Keep pet links, archive verification and withdrawal checks available even though pets are absent from the in-app list and search.
+
+Use the authenticated `GET /v1/market/catalog?registry=demo` to load the idea, theme and plugin indexes. Add `&kind=idea`, `&kind=theme` or `&kind=plugin` to load just one. Reject duplicate or unknown parameters and explicit `kind=pet` with `400 invalid_request`. The registry is a configured ID. Refuse an untrusted ID with `403 untrusted_registry`.
+
+The Runtime verifies the original signed pointer, manifest and selected indexes on the same revision, including both governance files. Return `{current,indexes}` with only the requested listed categories. Reject a snapshot with hidden or withdrawn IDs in the indexes. The signature covers the pointer, and the Runtime verifies the linked file bytes before projecting the response. Do not recompute file digests from a reserialized response. Search the localized cards in the client. Resolve details again before a preview or write. A web pet link must also fail after withdrawal.
+
+## Anonymous counts
+
+`POST /api/v1/stats/events` accepts one JSON object with exactly `id`, `version` and `event`. Reporting clients omit credentials. A portal can use a same-origin route to this public operation without exposing administration routes. Apply bounded per-source and global rate limits, return `429` with `Retry-After` on excess and discard transient limiting state after its window. Validate the stable item ID and exact published version. Never persist request metadata, identifiers for people or devices, or individual event records. Never log request bodies. Reject client-supplied timestamps and quantities.
+
+- Report `download` once after receiving the full resource.
+- Report `install` for a confirmed first installation or import, and `update` for a confirmed replacement. Use the resulting version. A preview or failed operation does not count.
+- The server derives the UTC day, atomically increments one counter and returns `204`. A reporting failure does not block the action. These are aggregate event counts. Avoid automatic retries because the endpoint stores no per-event identifiers.
+
+The authenticated `GET /api/v1/stats/summary` returns `{items,nextCursor}`. Each row has `day,id,version,downloads,installs,updates`. Optional `from` and `to` are inclusive UTC dates. Filter by `id` and paginate with `cursor` and `limit`. Keep versions separate when displaying a distribution. The [sample](fixtures/stats.json) includes a synthetic earlier version for aggregation tests only.
+
 ## Consumer boundaries
 
 - The only link payload is `{v:1,registry,kind,source,slug,version}`. Reject unrecognized authority, path, keys, duplicates, invalid UTF-8 or percent encoding and input over 2048 bytes. Decode once. Registry and version checks use trusted configuration and the current snapshot. An accepted link opens a preview. Each write requires a fresh resolution and explicit confirmation.
 - The [bridge](bridge.openapi.json) paths are relative to `/v1/market`. Use the existing authenticated identity and SDK. Match the previous revision and detail digest on archive reads and installs. For plugins pass `installationId: null` for a new installation or the current UUID for replacement. A 409 requires another preview. An absent bridge falls back to manual actions.
-- The [admin API](admin.openapi.json) paths are relative to `/api/v1`. A 202 response confirms queuing. Show an effective change only after the run, governance commit and active snapshot agree. ETags include their quotes. Submit a nonblank, redacted reason of at most 500 characters. Lower positive pins sort first. Missing approval information has review state `unknown`.
+- The [admin API](admin.openapi.json) paths are relative to `/api/v1`. Login and anonymous event reporting are the only operations that omit the session check. A 202 response confirms queuing. Show an effective change only after the run, governance commit and active snapshot agree. ETags include their quotes. Submit a nonblank, redacted reason of at most 500 characters. Lower positive pins sort first. Missing approval information has review state `unknown`.
 - The core calls are `enqueueSync({sourceId?,mode,idempotencyKey}) → Promise<{runId}>`, `getRun(runId) → Promise<Run>` and `listRuns({sourceId?,cursor?,limit?}) → Promise<{items:Run[],nextCursor:string|null}>`. Modes are `check` and `publish`. The run counts describe checked records, visible ready and view-only records, hidden records, withdrawals and rejections. Issues carry relative files and RFC 6901 JSON Pointers. Lists default to 30 entries and allow at most 100.
 - The web shell interface is `mountShell(root,{locale,theme,section,onLocale,onTheme}) → dispose`, with `en` or `zh-CN`, `light` or `dark`, and `portal` or `admin`. The shell module and token stylesheet belong under `web/shell/`.

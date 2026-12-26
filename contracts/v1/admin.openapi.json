@@ -3,7 +3,7 @@
   "info": {
     "title": "Market administration",
     "version": "1.0.0",
-    "description": "HTTPS on a dedicated origin. Require an exact Host and Origin on login and writes. Require application/json for bodies. Every authenticated write requires the session CSRF header. Reject cross-origin access. Never cache a response or log secrets."
+    "description": "HTTPS on a dedicated origin. Require an exact Host and Origin on login and authenticated writes. Require application/json for bodies. Every authenticated write requires the session CSRF header. Reject cross-origin access to administration routes. Only POST /stats/events is anonymous. Never cache a response or log secrets."
   },
   "servers": [
     {
@@ -201,6 +201,15 @@
           "mode"
         ],
         "additionalProperties": false
+      },
+      "StatsEvent": {
+        "$ref": "./stats.schema.json#/$defs/Event"
+      },
+      "StatsDailyCount": {
+        "$ref": "./stats.schema.json#/$defs/DailyCount"
+      },
+      "StatsSummary": {
+        "$ref": "./stats.schema.json#/$defs/Summary"
       }
     }
   },
@@ -1535,6 +1544,316 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OverrideInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stats/events": {
+      "post": {
+        "operationId": "recordMarketEvent",
+        "summary": "Count one anonymous download, installation or update",
+        "security": [],
+        "description": "Public JSON endpoint on the reporting origin. No cookie, administrator token or CSRF header is required. Ignore any credentials. Enforce a bounded request size, configured origin checks for browser requests and per-source and global rate limits before counting. Validate the published id and exact version. Use server UTC time and atomically increment one counter in SQLite. Do not persist individual events, addresses, identifiers, request bodies or headers. Send only after success. Do not retry automatically or block the user action on a reporting error.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatsEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "One event counted. No response body.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown item or version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "How many seconds to wait before the next request.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "required": true
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stats/summary": {
+      "get": {
+        "operationId": "getMarketStatsSummary",
+        "summary": "Read anonymous daily counts by item and version",
+        "description": "Require the administrator session. Return one row per UTC day, item ID and literal version. Omitted bounds are open. Reject a reversed date range. Keep filters fixed across cursors. Do not return event-level data.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "First UTC date, inclusive."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "description": "Last UTC date, inclusive."
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:idea|pet|theme|plugin)/[a-z][a-z0-9-]{0,63}/[a-z][a-z0-9-]{0,63}$"
+            },
+            "description": "Filter by stable market item ID."
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of per-version daily counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsSummary"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Retry-After": {
+                "description": "How many seconds to wait before the next request.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "required": true
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "description": "Disable caching.",
+                "schema": {
+                  "const": "no-store"
+                }
               }
             }
           }
