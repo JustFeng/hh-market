@@ -41,10 +41,7 @@ test('real Git inputs, dry run, SDK digests, immutable publication and scoped re
   const known = await readSnapshot(fixtures, read(join(fixtures, 'current.json')))
   for (const { item } of records.values()) {
     const expected = known.records.get(item.id)!.item
-    if ('contentDigest' in item.data && 'contentDigest' in expected.data) {
-      assert.equal(item.data.contentDigest, expected.data.contentDigest)
-      assert.equal(item.data.archive.mediaType, expected.data.archive.mediaType)
-    } else assert.deepEqual(item.data, expected.data)
+    assert.deepEqual(item.data, expected.data)
   }
   const bytes = readFileSync(join(e.config.registry, 'snapshots', p.revision, 'manifest.json'))
   const renewed = await sync(e)

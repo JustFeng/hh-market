@@ -35,8 +35,8 @@ test('fixture registry serves only approved metadata and tarball bytes', async (
   assert.equal(meta.dist.tarball, service.url + tarPath(build))
   const bytes = Buffer.from(await (await fetch(meta.dist.tarball)).arrayBuffer())
   assert.equal(integrity(bytes), build.integrity)
-  assert.deepEqual(bytes, readFileSync(join(sample.paths.plugins!, build.file)))
   const box = sandbox(t)
+  assert.deepEqual(bytes, readFileSync(join(box.source('plugins'), build.file)))
   const e = box.engine({ sources: plugins, registryUrl: service.url })
   const report = await sync(e)
   assert.equal(report.state, 'passed')
@@ -72,7 +72,7 @@ test('SRI mismatch revokes a previously approved release and blocks rollback res
 
 test('static manifest, UI digests and runtime dependencies are validated without executing JavaScript', async (t) => {
   const box = sandbox(t)
-  const bytes = readFileSync(join(sample.paths.plugins!, build.file))
+  const bytes = readFileSync(join(box.source('plugins'), build.file))
   const files = await unpack(bytes)
   async function repack(path: string, text: string) {
     const dir = mkdtempSync(join(box.root, 'archive-'))

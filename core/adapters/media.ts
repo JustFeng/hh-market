@@ -84,7 +84,7 @@ async function bundle(
     size += tree.size(base + '/' + name)
     requireValue(size <= max, 'assets_too_large', base + '/' + name)
   }
-  const files: Record<string, Buffer> = { [manifestFile]: metadata }
+  const files: Record<string, Buffer> = {}
   const digests = []
   for (const name of names.sort(compare)) {
     const path = base + '/' + name
@@ -93,6 +93,8 @@ async function bundle(
     files[name] = bytes
     digests.push({ path: name, sha256: sha256(bytes) })
   }
+  // All asset paths sort before either root manifest in the signed v1 archives.
+  files[manifestFile] = metadata
   const contentDigest = hashJson({ manifest, files: digests })
   const pure = !pet && names.length === 0
   // A fixed DOS timestamp and sorted entries keep archives reproducible across runs.
