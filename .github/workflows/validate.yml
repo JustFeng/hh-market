@@ -15,5 +15,6 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/check-inputs
       - run: pnpm check
-      - run: pnpm test:core
+      - run: pnpm web:build
+      - run: pnpm test
       - run: pnpm market:sync --mode check
