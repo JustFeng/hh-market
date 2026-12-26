@@ -9,16 +9,43 @@
   },
   "scripts": {
     "check": "tsc --noEmit && pnpm check:contracts",
-    "check:contracts": "node --experimental-strip-types tools/check-contracts.ts"
+    "check:contracts": "node --experimental-strip-types tools/check-contracts.ts",
+    "market:sync": "node --experimental-strip-types tools/sync/cli.ts",
+    "market:history": "node --experimental-strip-types tools/sync/cli.ts --history",
+    "market:rollback": "node --experimental-strip-types tools/sync/cli.ts",
+    "demo:prepare": "node --experimental-strip-types tools/demo/cli.ts prepare",
+    "demo:start": "node --experimental-strip-types tools/demo/cli.ts start",
+    "demo:stop": "node --experimental-strip-types tools/demo/cli.ts stop",
+    "test:core": "node --experimental-strip-types --test --test-concurrency=1 core/tests/*.test.ts tools/tests/*.test.ts",
+    "admin:token": "node --experimental-strip-types admin/cli/token.ts",
+    "web:build": "node web/build.mjs",
+    "test:web": "node --test web/test/*.test.mjs",
+    "test:admin": "node --experimental-strip-types --test admin/test/*.test.ts",
+    "test": "pnpm test:core && pnpm test:web && pnpm test:admin && pnpm test:integration",
+    "test:integration": "node --experimental-strip-types --test tools/integration/*.test.ts",
+    "test:browser": "node --test web/test/browser.mjs && node --experimental-strip-types tools/integration/admin-browser.mjs"
   },
   "dependencies": {
+    "acorn": "8.16.0",
     "ajv": "8.17.1",
     "ajv-formats": "3.0.1",
-    "json-canonicalize": "1.2.0"
+    "fflate": "0.8.2",
+    "json-canonicalize": "1.2.0",
+    "jsonc-parser": "3.3.1",
+    "proper-lockfile": "4.1.2",
+    "sax": "1.6.1",
+    "semver": "7.8.6",
+    "sharp": "0.34.5",
+    "tar": "7.5.22",
+    "zod": "4.1.12"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "12.1.0",
     "@types/node": "22.20.5",
+    "@types/proper-lockfile": "4.1.4",
+    "@types/sax": "1.2.7",
+    "@types/semver": "7.8.0",
+    "playwright-core": "1.56.1",
     "typescript": "5.9.3"
   }
 }
