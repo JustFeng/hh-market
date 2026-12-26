@@ -132,6 +132,38 @@ test('dedicated homes render all four mascots across languages and color schemes
   await layout(page)
 })
 
+for (const mode of ['hub', 'multi-home']) {
+  for (const split of [false, true]) {
+    test(`320px ${split ? 'split' : 'unified'} ${mode} shows all links and search hints`, async t => {
+      const config = structuredClone(defaults)
+      if (split) {
+        config.enabledMarkets = ['pet']
+        config.allowedOrigins = ['https://example.org']
+        for (const kind of ['idea', 'theme', 'plugin']) {
+          config.routes[kind].base = config.allowedOrigins[0] + config.routes[kind].base
+        }
+      }
+      const { page, open } = await portal(t, { config, env: { PORTAL_MODE: mode } })
+      await page.setViewportSize({ width: 320, height: 740 })
+      for (const prefix of ['', '/zh']) {
+        await open(prefix + (mode === 'hub' ? '/market/' : '/market/pets/'))
+        await layout(page)
+        const nav = page.getByRole('navigation')
+        assert.equal(await nav.getByRole('link').count(), mode === 'hub' ? 5 : 4)
+        assert(await nav.evaluate(node => node.scrollWidth <= node.clientWidth), page.url())
+        const { text, width } = await page.getByRole('searchbox').evaluate(input => {
+          // Chrome reserves part of the input for the native search clear button.
+          const hint = getComputedStyle(input, '::placeholder')
+          const context = document.createElement('canvas').getContext('2d')
+          context.font = hint.font
+          return { text: context.measureText(input.placeholder).width, width: parseFloat(hint.width) }
+        })
+        assert(text > 0 && text <= width, `${page.url()} placeholder needs ${text}px, has ${width}px`)
+      }
+    })
+  }
+}
+
 test('hosted split retains locale and theme only, standalone hides navigation', async t => {
   const config = structuredClone(defaults)
   config.allowedOrigins = ['https://example.org']

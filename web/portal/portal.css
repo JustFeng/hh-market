@@ -169,6 +169,8 @@ main > .markets { margin-top: 14px; }
   .back { margin: 12px 0; }
 }
 @media (max-width: 480px) {
+  .markets { flex-wrap: wrap; gap: 0 3vw; font-size: .875rem; }
+  .search input::placeholder { font-size: .875rem; }
   .filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .filters select:last-child { grid-column: 1 / -1; }
 }
