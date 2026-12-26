@@ -1,0 +1,131 @@
+@font-face {
+  font-family: Inter;
+  src: url("/assets/inter-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --surface: #f9f9fb;
+  --ink: #1c2024;
+  --soft: #60646c;
+  --line: #d9d9e0;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111113;
+  --surface: #18191b;
+  --ink: #edeef0;
+  --soft: #b0b4ba;
+  --line: #363a3f;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.55 Inter, system-ui, sans-serif;
+}
+main, main *, .fallback, .fallback * { box-sizing: border-box; }
+main, .fallback { width: min(1144px, 100% - 80px); margin: auto; }
+.fallback, .fallback strong, .heading, main footer, main nav, .tools, .counts, main article {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fallback { min-height: 76px; border-bottom: 1px solid var(--line); }
+.fallback strong { gap: 9px; margin-right: auto; font-size: 1.15rem; letter-spacing: -.04em; }
+.fallback a, main a { text-decoration: none; color: var(--soft); }
+.fallback a { font-size: .9rem; }
+main h1, main h2 { margin: 0; font-weight: 620; line-height: 1.2; letter-spacing: -.04em; }
+main h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); }
+main h2 { font-size: 1.25rem; }
+main p, main small { color: var(--soft); }
+main :is(button, input, select, textarea), .fallback button {
+  font: inherit;
+  font-size: .9375rem;
+  color: var(--ink);
+  background: var(--paper);
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+main button, .fallback button, main summary, main select { cursor: pointer; }
+main button, .fallback button { font-weight: 540; }
+main button:hover, .fallback button:hover { background: var(--surface); border-color: var(--soft); }
+main .primary { background: var(--ink); border-color: var(--ink); color: var(--paper); padding-inline: 18px; }
+main .primary:hover { background: var(--ink); opacity: .85; }
+main button:disabled { opacity: .5; cursor: progress; }
+main label { display: grid; gap: 6px; min-width: 0; font-size: .85rem; color: var(--soft); }
+main [hidden] { display: none; }
+main :focus-visible, .fallback :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.login { max-width: 390px; padding: clamp(42px, 12vh, 160px) 0; }
+.heading, main article { justify-content: space-between; }
+.login form, main dialog form { display: grid; gap: 22px; }
+.login p, main dialog p, main article p { margin: 4px 0; }
+.console { padding: 48px 0 72px; overflow-wrap: anywhere; }
+main nav { margin-top: 26px; gap: 28px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+main nav a { padding: 10px 0; border-bottom: 2px solid transparent; font-weight: 550; }
+main nav a[aria-current], main nav a:hover { color: var(--ink); border-color: var(--ink); }
+.tools { padding: 24px 0; align-items: end; flex-wrap: wrap; }
+.tools select { min-width: 166px; }
+.tools label:has(input[type=search]) { flex: 1 1 180px; }
+#filters p { margin: 22px 0 0; }
+#notice:not(:empty), main [role=alert]:not(:empty) {
+  background: var(--surface);
+  border-left: 3px solid var(--ink);
+  margin: 18px 0;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+#results { border-top: 1px solid var(--line); font-size: .9375rem; }
+#results > p { margin: 28px 0; text-align: center; }
+main details, main article { padding: 20px 0; border-bottom: 1px solid var(--line); }
+main article p { text-wrap: balance; }
+main article strong, main summary strong { font-weight: 580; }
+main article button { flex-shrink: 0; }
+main summary span { margin-left: 24px; color: var(--soft); }
+main summary code { float: right; font-size: .875rem; color: var(--soft); }
+main details p { font-size: .875rem; }
+.counts { flex-wrap: wrap; margin: 18px 0 8px; }
+#more { margin-top: 20px; }
+main dialog {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  width: min(450px, 100% - 32px);
+  padding: 26px;
+}
+main dialog::backdrop { background: rgb(0 0 0 / 40%); }
+main dialog p { font-size: .875rem; }
+main footer { justify-content: flex-end; }
+main table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+main td, main th { padding: 14px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+main .total { font-weight: 600; background: var(--surface); }
+main th { font-size: .875rem; color: var(--soft); font-weight: 500; background: var(--surface); }
+main :is(td,th):first-child { white-space: nowrap; }
+main :is(td,th):nth-child(n+4) { text-align: right; }
+@media (max-width: 880px) {
+  main, .fallback { width: calc(100% - 48px); }
+}
+@media (max-width: 700px) {
+  main, .fallback { width: calc(100% - 32px); }
+  .fallback { gap: 10px; min-height: 66px; }
+  .fallback strong { font-size: 1rem; }
+  .console { padding-top: 30px; }
+  main nav { align-items: stretch; gap: 14px; font-size: .84rem; flex-wrap: nowrap; }
+  main nav a { flex: 1; display: grid; align-items: center; text-align: center; }
+  .tools { gap: 10px; }
+  .tools label { flex: 1 1 130px; }
+  .tools select { min-width: 0; }
+  main summary code { float: none; display: block; margin-top: 6px; font-size: .8rem; }
+  main thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  main td { display: flex; justify-content: space-between; gap: 18px; padding: 4px 0; border: 0; text-align: right; }
+  main td::before { content: attr(data-label); color: var(--soft); flex-shrink: 0; }
+  main tr { display: block; border-bottom: 1px solid var(--line); padding: 14px 0; }
+  main table, main tbody { display: block; }
+}
