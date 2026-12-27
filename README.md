@@ -1,48 +1,120 @@
 # hi harness market
 
-This repository builds a bilingual market from four independent Git sources. The [sync engine](core/README.md) verifies the inputs and signs local snapshots. The [portal](web/README.md) and [administration console](admin/README.md) share the catalog and use separate HTTPS origins. GitHub workflows have read-only permissions and run validation only.
+Four independent Git repositories feed one signed catalog. Browse ideas, themes, plugins and pets on the web. In a compatible hi harness app, search ideas, themes and plugins or open a pet from its web page.
 
-See the [deployment guide](deploy/DEPLOYMENT.md) to publish, serve and operate the marketplace.
+[Run the local demo](#run-the-local-demo) | [Search and try the markets](#search-and-try-the-markets) | [Manage the catalog](#manage-the-catalog) | **[Deploy to production](deploy/DEPLOYMENT.md)**
+
+## What to review
+
+| Independent Git source | Web category | In-app discovery | Example outcome |
+| --- | --- | --- | --- |
+| [Ideas](https://github.com/JustFeng/hh-market-ideas) | `/market/ideas/` | Ideas > Idea market | Open a registered form or prepare a draft for review. |
+| [Themes](https://github.com/JustFeng/hh-market-themes) | `/market/themes/` | Settings > Appearance > Theme market | Compare Light and Dark, then import and apply a theme. |
+| [Plugins](https://github.com/JustFeng/hh-market-plugins) | `/market/plugins/` | Settings > Plugins > Plugin market | Review permissions and install a specific npm build. |
+| [Pets](https://github.com/JustFeng/hh-market-pets) | `/market/pets/` | Web discovery only | Play an animation and import a verified ZIP. |
+
+**Review the sample catalog.** With no overrides, expect six web entries (two ideas, two themes, one plugin and one pet) and five searchable entries in the app. A pet link should still open a preview. Opening a preview leaves the user's chat, installed packages and settings unchanged.
+
+### How the pieces fit
+
+1. The [sync engine](core/README.md) resolves the four [Git sources](config/sources.json) to commits, validates items against the [policy](config/policy.json) and applies the independent `governance` branch. It builds one index per category. An Ed25519 signature on `current.json` binds the revision and manifest digest. The manifest binds the indexes and visibility records to the same snapshot.
+2. One [portal service](web/README.md) supports two modes. **Hub** provides a shared directory and cross-category search. **Multi-home** gives each market its own homepage, previews and search. Serve all four on one origin or split them across domains using [routes](config/routes.json).
+3. A small [Admin API](admin/README.md) on a separate HTTPS hostname queues syncs and writes Git overrides. The portal serves static files and forwards only anonymous `POST /api/v1/stats/events` requests to the reporting handler. SQLite stores daily counts by item and version. Browsing still works if reporting is unavailable.
 
 ## Run the local demo
 
-Follow the [setup guide](tools/README.md) to clone the four source repositories beside this checkout, configure certificate trust and select an isolated state directory. From the platform root, run these commands in an interactive terminal.
+Use Node.js 22.19.0 or later, pnpm 10.32.1, Git and OpenSSL. Clone the four source repositories linked above beside this checkout, keeping their repository names. See the [setup guide](tools/README.md) for clone commands, local certificate trust and optional client pairing.
+
+Start at the platform root in an interactive shell without inherited market or Admin overrides. These commands isolate keys, credentials, statistics and governance changes. Keep the same shell until shutdown.
 
 ```sh
 pnpm install --frozen-lockfile
+umask 077
+HH_MARKET_HOME=$(mktemp -d)
+export HH_MARKET_HOME
+export XDG_CONFIG_HOME="$HH_MARKET_HOME/config"
+export HH_MARKET_GOVERNANCE_REPO="$HH_MARKET_HOME/governance.git"
+git init --bare "$HH_MARKET_GOVERNANCE_REPO"
+git -C "$HH_MARKET_GOVERNANCE_REPO" fetch "$PWD" refs/remotes/origin/governance:refs/heads/governance
 pnpm demo:prepare
 pnpm admin:token init
-pnpm market:sync --mode check
+pnpm market:sync --mode check &&
 pnpm demo:start
 ```
 
-Save the token when it appears. Run the initializer only once. The launcher publishes locally and returns the portal and admin URLs. Run `pnpm demo:start --mode multi-home --layout split` to switch to four category sites on the same service. Return with `pnpm demo:start --mode hub --layout unified` and shut down with `pnpm demo:stop`. The demo never pushes governance changes.
+Save the token when it appears. Initialize it once per new credential directory. After the check passes, `pnpm demo:start` publishes locally and prints the site URLs, `adminUrl` and certificate path. Trust the certificate only in an isolated test client. Desktop pairing is optional.
 
-## Check the contract
-
-Use Node.js 22.19 or later and pnpm 10.32.1. The reference check used Node.js 22.23.2.
+Run one command at a time to compare the same catalog in different layouts, then stop it.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm check
+pnpm demo:start --mode multi-home --layout unified
+pnpm demo:start --mode multi-home --layout split
+pnpm demo:start --mode hub --layout unified
+pnpm demo:stop
 ```
 
-The check type-checks the project, validates eight JSON Schemas and both OpenAPI documents, walks both signed snapshots, exercises app links and in-app catalog boundaries, tests daily statistics in an in-memory SQLite database and verifies the website assets. It runs offline after installation. See the [protocol notes](contracts/v1/README.md) and [test inputs](contracts/v1/fixtures/vectors.json). The clock and trust root in the fixtures are for tests only.
+For a persistent deployment, follow the **[production deployment guide](deploy/DEPLOYMENT.md)**. It covers key pinning, scheduled publication, static release builds, HTTPS routing, service supervision, backup and rollback. The bundled GitHub workflows validate inputs only.
 
-With the four checkouts in place, run `pnpm test` to exercise the sync engine, portal, administration and integrated HTTPS services. Use `pnpm test:browser` with Chrome installed. The standalone `pnpm web:build` command produces a fixture site in `web/dist/`.
+## Search and try the markets
 
-## Discovery and reporting
+**On the web**, open `/market/` for English or `/zh/market/` for Simplified Chinese. Use the header controls to switch language and Light or Dark appearance. In the hub, search all enabled markets or select a category to narrow the results. In multi-home, the default single-origin home opens Ideas. Use the header switcher to change categories.
 
-The web market lists ideas, pets, themes and plugins. The in-app catalog lists ideas, themes and plugins. All four use `hiharness://market/open` for user-initiated previews. Pets remain available through web links and manual import.
+- Search matches both languages' titles and summaries, authors and tags. Try `reading` with the **Learning** tag. Filter by macOS, Windows or Linux. Items without OS restrictions remain visible.
+- Sort by **Featured** for pinned items first, **Recently updated** for newest changes or **Name** for localized alphabetical order. A split site forwards language and theme across origins and leaves search terms and filters behind.
+- Open a card to check its author, version and source. **Open in hi harness** sends a `hiharness://market/open` link to a compatible app. If no handler is available, use the manual action on that page. Expired catalogs and view-only items disable these actions.
 
-The [statistics contract](contracts/v1/stats.schema.json) defines anonymous event reports and administrator-only summaries. [SQLite](contracts/v1/stats.sqlite.sql) stores daily totals per item and version. Keep the database outside the repository and static site.
+**In the app**, sign in to a Runtime configured to trust the registry. Open a market from the table above to fetch its verified index. Use **Refresh market** to fetch it again. Search runs locally over titles and summaries in the current language and the card's tags. Select **Preview** and check the target before confirming. If the catalog or target changed, choose **Refresh preview** and review it again.
 
-## Integration points
+### Ideas
 
-- [Sources](config/sources.json) lists approved Git roots and adapters. Resolve each ref to a commit before use. [Fixture pins](contracts/v1/fixtures/commits.json) record the exact source inputs used here.
-- [Routes](config/routes.json) starts with four local categories. Use English at `/market/` and Simplified Chinese at `/zh/market/`. Append `{sourceId}/{slug}/` to each category base. For a split site, explicitly allow external HTTPS origins and forward only language and theme across sites.
-- [Policy](config/policy.json) describes the local demo target. The server, signing material, deployment trust configuration and run reports belong outside the public content tree. Keep the registry and administration origins separate.
-- The independent `governance` branch contains only `overrides/`. Fetch this branch separately. Update one `overrides/{kind}/{sourceId}/{slug}.json` via compare-and-swap. The governance history is public. Use only redacted reasons. Do not merge governance into the application branch.
-- [Website assets](web/assets/NOTICE.md) are pinned and attributed. The [portal illustrations](web/assets/ASSETS.md) are bundled with the site. Verification uses isolated state and needs no live administrator credentials.
+- **Reading notes** is a bilingual draft. Choose a language and **Copy draft** on the web, then paste it into a new chat. In the app, select the language in the preview and choose **Fill Main Chat draft**. If a draft already exists, use **Copy text** or **Keep draft**. Review and send the message yourself.
+- **Weekly report** references a registered idea. Choose **Open idea** in the app to review its form and select sources. On the web, **Copy reference** gives the plugin and idea IDs for lookup. The selected assistant must provide that idea.
 
-The demonstration clock is a self-contained npm archive for local testing. Use only the matching release bytes from the configured plugin repository and the exact integrity in its release lock. An installable production package requires its own review and trust policy.
+### Themes
+
+Open **Sea glass** or **Sprout sky** and compare the Light and Dark samples side by side. In the app preview, choose **Import**, then **Apply** when the matching theme is available but inactive. Check the selected theme under **Settings > Appearance**.
+
+For manual import, use **Download JSON** for Sea glass or **Download ZIP** for Sprout sky, which includes artwork. In **Settings > Appearance > Themes**, choose **Import** and select the downloaded file. Keep the ZIP intact.
+
+### Plugins
+
+Search for **Runtime clock**. Review the package, exact version, target Runtime, assistant, platform, permissions and build evidence. The sample requests `http:register`. In the app choose **Install plugin**. If prompted, review each additional permission before selecting **Grant permissions and install**. Check for **Verified market receipt** after installation.
+
+The [release lock](https://github.com/JustFeng/hh-market-plugins/blob/main/items/demo-clock/release.lock.json) pins the Git tag and code commit, npm name, exact version and SHA-512 Subresource Integrity (SRI) value. Sync compares the package files with the tagged Git commit and verifies the SRI of the npm archive against registry metadata, the lock and [independent approval](config/releases.json). Digest-only entries are view-only. The [release workflow](deploy/DEPLOYMENT.md#verify-plugin-releases) explains how to review new builds.
+
+**Copy command** copies an exact-version command such as `hh install @justfeng/hh-demo-clock@1.2.3`. Use it in Main Chat only with a trusted Runtime configured for that package registry. The sample archive is for the isolated demo. A manual command follows the Runtime's npm install path. Use the market preview for the signed selection and receipt checks.
+
+### Pets
+
+**Copyright and distribution.** Keep pet artwork in the [pet repository](https://github.com/JustFeng/hh-market-pets) and publish only assets cleared for distribution. The portal hosts the previews and packages. The app excludes pets from its built-in market lists and search. Check the [sample license](https://github.com/JustFeng/hh-market-pets/blob/main/LICENSE) before reusing its artwork.
+
+Find **Hi, the sprout** on the web. Choose **Play greeting** or **Show next frame** with reduced motion. Select **Open in hi harness** to open this sample preview, then **Import** and **Apply** when available.
+
+```text
+hiharness://market/open?v=1&registry=demo&kind=pet&source=pets&slug=demo-pet&version=1.0.0
+```
+
+Alternatively, choose **Download ZIP**, open **Settings > Pet** in the app, choose **Import pet ZIP file** and select the imported pet in **My pets**.
+
+To take the listing down, use **Withdraw** in Admin or set `visibility` to `withdrawn` in `overrides/pet/pets/demo-pet.json` on the `governance` branch and republish. Verify that the public listing disappears and the old market link can no longer import it. Previously downloaded files remain on users' devices.
+
+## Manage the catalog
+
+Use the token from `pnpm admin:token init` to sign in at `/admin/login/` or `/zh/admin/login/` on the dedicated Admin origin. Use `pnpm admin:token rotate` in the same credential environment to replace a file-backed token and invalidate sessions.
+
+1. **Sync Runs.** [Refresh the local Git refs](deploy/DEPLOYMENT.md#scheduled-publishing-on-the-host) first. Select one source or **All sources**, choose **Run check** for a dry run, and review the counts and issues. Choose **Sync & publish**, then **Refresh** to verify the run result and revision. A partial publish can already have changed the pointer.
+2. **Item Governance.** Find an item by ID, choose **Manage**, select an action and supply a short reason safe for public Git history. **Pin** uses a positive rank, with lower values first. **Hide** removes a listing but preserves direct links. **Withdraw** blocks new market access. **Restore** requests listing again. Select **Confirm** to commit the override and queue publication.
+3. **Verify publication.** The demo refreshes the portal automatically. In production, [rebuild the static release](deploy/DEPLOYMENT.md#build-a-complete-static-release) after each publication. Check the public pointer and item page against the active revision. Admin writes one file per change on the local `governance` branch and never pushes it automatically. Keep that branch separate from `main`.
+4. **Download & Version Stats.** Filter by category, exact item ID and inclusive UTC dates, then choose **Apply**. Try `pet/pets/demo-pet` after downloading its ZIP. Each [SQLite row](contracts/v1/stats.sqlite.sql) separates downloads, installs and updates by day and literal version. The portal reports a download after verifying the full file. Previews, clipboard copies and app links do not count. Install and update counts require a client to [report completed actions](contracts/v1/stats.schema.json).
+
+## Verify the integration
+
+The app uses the authenticated [Gateway bridge](contracts/v1/bridge.openapi.json). The public portal and Admin service do not host these endpoints.
+
+- `GET /v1/market/catalog?registry=demo` returns the three searchable categories. Add `&kind=idea`, `&kind=theme` or `&kind=plugin` for one category. Explicit `kind=pet` returns 400.
+- `POST /v1/market/resolve` checks [direct preview links](contracts/v1/links.json) for all four kinds. The app resolves the item again before confirming a change.
+- `POST /v1/market/archive` and `POST /v1/market/plugin-install` bind requests to the preview's revision and detail digest. A 409 requires a fresh preview.
+
+Run `pnpm check` after installation for type checking, schema and API validation, signed fixtures, app links, catalog boundaries, SQLite counts and website asset checks. With the four source checkouts, run `pnpm test` for the core, portal, Admin and HTTPS integration suites. Run `pnpm test:browser` with Chrome installed. The standalone `pnpm web:build` uses fixed-clock fixtures in `web/dist/` unless configured for a live registry.
+
+See the [protocol notes](contracts/v1/README.md), [test vectors](contracts/v1/fixtures/vectors.json), [fixture commits](contracts/v1/fixtures/commits.json), [website notices](web/assets/NOTICE.md) and [illustration credits](web/assets/ASSETS.md).
