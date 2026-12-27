@@ -75,12 +75,18 @@ test('hub and dedicated builds cover every local home and detail in both languag
   const temp = temporary(t)
   for (const mode of ['hub', 'multi-home']) {
     const { out, site, pages } = build({ env: { PORTAL_MODE: mode }, out: join(temp, mode) })
-    assert.equal(pages, 22)
+    assert.equal(pages, mode === 'hub' ? 22 : 30)
     const files = readdirSync(join(out, 'assets')).filter(name => name.startsWith('market-'))
-    assert.equal(files.length, mode === 'hub' ? 1 : 4)
+    const illustrations = mode === 'hub' ? ['hero', ...kinds.map(k => k + 's')] : kinds.map(k => k + 's')
+    assert.deepEqual(files.sort(), illustrations.map(key => 'market-' + key + '-hi.png').sort())
     for (const locale of ['en', 'zh-CN']) {
       for (const kind of [null, ...kinds]) {
         const html = readFileSync(join(out, hrefFor(site, { locale, kind }), 'index.html'), 'utf8')
+        if (mode === 'multi-home' && kind) {
+          const alias = (locale === 'en' ? '/' : '/zh/') + kind + 's/'
+          assert.deepEqual(parseRoute(site, alias), { locale, kind })
+          assert.equal(readFileSync(join(out, alias, 'index.html'), 'utf8'), html)
+        }
         assert(html.includes('<html lang="' + locale + '">'))
         assert(html.includes('hreflang="zh-CN"'))
         assert(html.indexOf('theme.js') < html.indexOf('stylesheet'))
@@ -96,7 +102,7 @@ test('hub and dedicated builds cover every local home and detail in both languag
 test('single-site build only mirrors its selected category and objects', t => {
   const env = { PORTAL_MODE: 'multi-home', SHOW_CROSS_NAV: 'false', ENABLED_MARKETS: 'pet' }
   const { out, site, pages } = build({ env, out: join(temporary(t), 'site') })
-  assert.equal(pages, 6)
+  assert.equal(pages, 8)
   assert.equal(site.crossNav, false)
   assert.deepEqual(Object.keys(site.routes), ['pet'])
   assert.equal(readdirSync(join(out, 'registry/v1/objects')).length, 2)

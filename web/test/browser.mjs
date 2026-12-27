@@ -73,6 +73,8 @@ test('hub, localized search, filters, back, focus, scroll and theme persistence'
   await open('/market/')
   assert.equal(await page.locator('.card').count(), 6)
   assert.equal(await page.locator('.markets a').count(), 5)
+  assert.equal(await page.locator('.showcase img').count(), 4)
+  assert.deepEqual(await page.locator('.showcase small').allTextContents(), ['2 items', '1 item', '2 items', '1 item'])
   assert((await page.locator('.hero img').getAttribute('src')).endsWith('/market-hero-hi.png'))
   assert(!requests.some(path => path.includes('/items/')))
   await page.getByRole('searchbox').fill('周报')
@@ -122,7 +124,9 @@ test('dedicated homes render all four mascots across languages and color schemes
         await img.evaluate(node => node.decode())
         assert.equal(await img.getAttribute('src'), '/assets/market-' + kind + 's-hi.png')
         assert.equal(await img.evaluate(node => node.naturalWidth), 560)
-        assert.equal(await page.locator('.markets a').count(), 4)
+        assert.equal(await page.locator('main nav').count(), 0)
+        assert.equal(await page.locator('header .markets a').count(), 4)
+        assert.equal(await page.locator('header .markets').isVisible(), false)
         assert(await page.locator('.card').count() >= 1)
         await layout(page)
       }
@@ -148,9 +152,15 @@ for (const mode of ['hub', 'multi-home']) {
       for (const prefix of ['', '/zh']) {
         await open(prefix + (mode === 'hub' ? '/market/' : '/market/pets/'))
         await layout(page)
+        if (mode === 'multi-home') {
+          assert.equal(await page.locator('main nav').count(), 0)
+          await page.locator('header summary').click()
+        }
         const nav = page.getByRole('navigation')
         assert.equal(await nav.getByRole('link').count(), mode === 'hub' ? 5 : 4)
         assert(await nav.evaluate(node => node.scrollWidth <= node.clientWidth), page.url())
+        await layout(page)
+        if (mode === 'multi-home') await page.locator('header summary').press('Escape')
         const { text, width } = await page.getByRole('searchbox').evaluate(input => {
           // Chrome reserves part of the input for the native search clear button.
           const hint = getComputedStyle(input, '::placeholder')
@@ -163,6 +173,72 @@ for (const mode of ['hub', 'multi-home']) {
     })
   }
 }
+
+test('the hub opens a filtered category and standalone sites use the header switcher', async t => {
+  const hub = await portal(t)
+  await hub.open('/market/?theme=dark')
+  await hub.page.locator('.explore').click()
+  await hub.page.getByRole('searchbox').fill('sky')
+  await hub.page.locator('.showcase a[data-kind=theme]').click()
+  await hub.page.waitForURL('**/market/themes/**')
+  assert.equal(await hub.page.getByRole('searchbox').inputValue(), 'sky')
+  await hub.page.locator('.showcase a[data-kind=all]').click()
+  await hub.page.waitForURL('**/market/?**')
+  assert.equal(await hub.page.getAttribute('html', 'data-theme'), 'dark')
+
+  const { page, open, reports } = await portal(t, { env: { PORTAL_MODE: 'multi-home' } })
+  await page.setViewportSize({ width: 1366, height: 850 })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async text => { window.saved = text },
+    } })
+  })
+  await open('/ideas/?theme=light')
+  await page.getByRole('button', { name: 'Copy draft' }).click()
+  const excerpt = await page.locator('.idea-entry', { hasText: 'New chat' }).locator('blockquote').textContent()
+  assert.equal(await page.evaluate(() => window.saved), excerpt)
+  assert.match(excerpt, /Read the passage/)
+  await page.locator('header summary').click()
+  await page.locator('header [data-kind=theme]').click()
+  const card = page.locator('.card', { hasText: 'Sea glass' })
+  const colors = await card.locator('.sample').last().evaluate(node => [
+    getComputedStyle(node).backgroundColor, getComputedStyle(node.querySelector('span')).backgroundColor,
+  ])
+  assert.deepEqual(colors, ['rgb(17, 38, 35)', 'rgb(32, 73, 63)'])
+  assert.equal(await card.locator('.sample').count(), 2)
+  await page.locator('.hh-theme').click()
+  await page.locator('.hh-language').click()
+  await page.locator('header summary').click()
+  await page.locator('header [data-kind=plugin]').click()
+  await page.locator('.package').waitFor()
+  assert.equal(new URL(page.url()).pathname, '/zh/market/plugins/')
+  assert.equal(await page.getAttribute('html', 'data-theme'), 'dark')
+  const text = await page.locator('.package').innerText()
+  for (const label of ['@justfeng/hh-demo-clock', 'v1.2.3', 'macOS', 'Windows', 'http:register', '构建已审核']) {
+    assert(text.includes(label), label)
+  }
+  assert.deepEqual(reports, [])
+})
+
+test('reduced motion keeps a still poster and enabling motion plays real card frames without downloads', async t => {
+  const { page, open, requests, reports } = await portal(t, { env: { PORTAL_MODE: 'multi-home' } })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open('/pets/?theme=dark')
+  await page.locator('.card .pet-stage img[src]').evaluate(node => node.decode())
+  assert.equal(await page.locator('.card canvas').isVisible(), false)
+  assert(!requests.some(path => path.endsWith('.zip')))
+  assert.equal(await page.locator('.hero img').evaluate(node => node.getAnimations().length), 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const canvas = page.locator('.card canvas')
+  await canvas.waitFor()
+  assert.equal(await canvas.evaluate(node => node.width), 200)
+  const first = await canvas.evaluate(node => node.toDataURL())
+  await page.waitForFunction(frame => document.querySelector('.card canvas').toDataURL() !== frame, first)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.card .pet-stage img').waitFor()
+  assert.equal(await canvas.isVisible(), false)
+  assert.deepEqual(reports, [])
+})
 
 test('hosted split retains locale and theme only, standalone hides navigation', async t => {
   const config = structuredClone(defaults)

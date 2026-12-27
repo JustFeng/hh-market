@@ -83,6 +83,10 @@ export function parseRoute(site, pathname) {
       return { locale, kind, id: [kind, ...parts.slice(0, 2)].join('/') }
     }
   }
+  if (site.mode === 'multi-home') {
+    const kind = site.enabled.find(k => path === '/' + k + 's/' && site.routes[k] === '/market' + path)
+    if (kind) return { locale, kind }
+  }
   return null
 }
 

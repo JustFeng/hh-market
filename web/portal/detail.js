@@ -1,6 +1,6 @@
 import { appLink } from './routes.js'
 import { el, button, objectURL, image } from './dom.js'
-import { petPreview, themePreview } from './preview.js'
+import { ideaText, petPreview, themePreview } from './preview.js'
 import { reportDownload } from './registry.js'
 import { compatible } from './list.js'
 
@@ -64,7 +64,7 @@ export function detailView({ item, availability }, ctx) {
   }
   const draft = data.mode === 'draft'
   const text = kind === 'idea'
-    ? draft ? data.text[locale] : data.pluginId + ' / ' + data.ideaId
+    ? ideaText(data, locale)
     : spec ? 'hh install ' + spec : null
   const action = data.archive
     ? t.download + ' ' + data.archive.path.split('.').pop().toUpperCase()

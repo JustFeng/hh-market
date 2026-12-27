@@ -54,7 +54,11 @@ async function manifest(item, bytes) {
   return record
 }
 
-export function themePreview(item, ctx) {
+export function ideaText(data, locale) {
+  return data.mode === 'draft' ? data.text[locale] : data.pluginId + ' / ' + data.ideaId
+}
+
+export function themePreview(item, ctx, compact = false) {
   const { t, locale, archive, signal } = ctx
   const group = el('div', { class: 'themes' }, t.loading)
   async function show() {
@@ -71,6 +75,7 @@ export function themePreview(item, ctx) {
           panel.style.setProperty('--sample-' + token, color)
         }
       }
+      if (compact) panel.append(el('i', { class: 'composer', 'aria-hidden': true }))
       if (item.preview) panel.append(image(item.preview.image, item.preview.alt[locale], ctx))
       group.append(panel)
     }
@@ -98,15 +103,15 @@ async function greeting(item, bytes) {
   return { sheet, clip, columns, w, h }
 }
 
-export function petPreview(item, ctx) {
+export function petPreview(item, ctx, automatic = false) {
   const { t, locale, archive, signal } = ctx
   const poster = image(item.data.poster, item.preview?.alt[locale] ?? item.copy[locale].title, ctx)
   const canvas = el('canvas', { hidden: true, 'aria-hidden': true })
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const label = () => motion.matches ? t.frame : t.play
   const control = button(label(), play)
-  const figure = el('div', { class: 'pet-stage' }, poster, canvas, control)
-  let timer, sprite, index = 0
+  const figure = el('div', { class: 'pet-stage' }, poster, canvas, !automatic && control)
+  let timer, sprite, index = 0, visible = false
   function stop() {
     clearTimeout(timer)
     timer = null
@@ -118,9 +123,13 @@ export function petPreview(item, ctx) {
   function draw() {
     const { w, h, columns, sheet, clip } = sprite
     const frame = clip.frames[index]
-    canvas.width = w
-    canvas.height = h
-    canvas.getContext('2d').drawImage(sheet, frame % columns * w, Math.floor(frame / columns) * h,
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
+    const context = canvas.getContext('2d')
+    context.clearRect(0, 0, w, h)
+    context.drawImage(sheet, frame % columns * w, Math.floor(frame / columns) * h,
       w, h, 0, 0, w, h)
     canvas.hidden = false
     poster.hidden = true
@@ -132,22 +141,38 @@ export function petPreview(item, ctx) {
     }
   }
   async function play() {
-    if (timer) return stop()
+    if (signal.aborted || control.disabled || (automatic && (motion.matches || !visible || document.hidden))) return
+    if (timer) {
+      if (!automatic) stop()
+      return
+    }
     control.disabled = true
     try {
       sprite ??= await greeting(item, await archive())
       if (signal.aborted) return sprite.sheet.close()
       const rect = figure.getBoundingClientRect()
-      if (!document.hidden && rect.bottom > 0 && rect.top < innerHeight) draw()
+      if (!document.hidden && rect.bottom > 0 && rect.top < innerHeight &&
+          (!automatic || (visible && !motion.matches))) draw()
       control.disabled = false
     } catch {
       control.textContent = t.previewError
     }
   }
-  const observer = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) stop() })
+  function sync() {
+    stop()
+    if (automatic) play()
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (!visible || automatic) sync()
+  })
   observer.observe(figure)
-  document.addEventListener('visibilitychange', stop, { signal })
-  motion.addEventListener('change', stop, { signal })
+  if (automatic) {
+    ctx.link.addEventListener('pointerenter', play, { signal })
+    ctx.link.addEventListener('focus', play, { signal })
+  }
+  document.addEventListener('visibilitychange', sync, { signal })
+  motion.addEventListener('change', sync, { signal })
   signal.addEventListener('abort', () => {
     stop()
     observer.disconnect()

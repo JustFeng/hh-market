@@ -18,8 +18,8 @@ Use a loopback address on port 8000 for local testing. The example server expose
 
 | Variable | Default | Behavior |
 | --- | --- | --- |
-| `PORTAL_MODE` | `hub` | The unified home and category tabs use one illustration. With `multi-home`, each category has its own illustration and introduction. The root shows the first enabled category. |
-| `SHOW_CROSS_NAV` | `true` | Set to `false` to hide cross-market navigation. Direct routes remain available. |
+| `PORTAL_MODE` | `hub` | The hub shows a searchable directory and illustrated category links with published totals. In `multi-home`, each site has a dedicated introduction and previews. The root shows the first enabled category. |
+| `SHOW_CROSS_NAV` | `true` | Set to `false` to hide the hub category links or the standalone header switcher. Direct routes remain available. |
 | `ENABLED_MARKETS` | From the routes file | Comma-separated subset of `idea,pet,theme,plugin`. Only those indexes, details and referenced objects are mirrored. |
 | `PORTAL_ROUTES` | `config/routes.json` | Path to a deployment-specific routes file. `basePath` mounts the site under a directory. Use root-relative category paths without that prefix. |
 
@@ -27,6 +27,10 @@ Use a loopback address on port 8000 for local testing. The example server expose
 PORTAL_MODE=multi-home node web/build.mjs
 PORTAL_MODE=multi-home ENABLED_MARKETS=pet SHOW_CROSS_NAV=false node web/build.mjs
 ```
+
+With the default routes, standalone sites also serve `/ideas/`, `/pets/`, `/themes/` and `/plugins/` in English and under `/zh/` in Simplified Chinese. Existing `/market/` links remain canonical. Custom category paths follow the deployment configuration.
+
+The hub reads only indexes and thumbnails. Standalone cards load verified details near the viewport. Pet greetings and theme samples use the same verified packages as the detail page. Reduced motion keeps the hero and pet cards still. The detail page still allows stepping through frames. Preview traffic and copying a prompt never report a download.
 
 For a hybrid deployment, use a routes file such as the following. On the other site, enable only its own category and allow the primary site's origin. Omit disabled routes to hide them. Remote routes must be HTTPS and belong to the explicit origin list. Locale and the active theme cross sites. Search terms, filters and arbitrary parameters stay on the originating site.
 
@@ -70,7 +74,7 @@ Serve the `shell` and `assets` directories as siblings. Include the pre-paint sc
 </script>
 ```
 
-The example callbacks belong to the host. The named ESM export accepts `en` or `zh-CN`, `light` or `dark`, and `portal` or `admin`. It updates the document language and theme, and calls each callback with the new value. The host owns navigation, translations and forms. Call `dispose()` on unmount to release listeners and remove just the masthead. The stylesheet exposes the six site tokens and the `.hh-wrap` container. Preserve the [asset notices](assets/ASSETS.md).
+The example callbacks belong to the host. The named ESM export accepts `en` or `zh-CN`, `light` or `dark`, and `portal` or `admin`. It updates the document language and theme, and calls each callback with the new value. The host owns navigation, translations and forms. Call `dispose()` on unmount to release listeners and remove just the masthead. The stylesheet preserves the six shared site tokens and the `.hh-wrap` container and adds the Radix Slate and Blue scales. Preserve the [asset notices](assets/ASSETS.md).
 
 ## Verify
 

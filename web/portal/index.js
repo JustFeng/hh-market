@@ -3,7 +3,8 @@ import { messages } from '../locales/market.js'
 import { hrefFor, parseRoute } from './routes.js'
 import { openRegistry } from './registry.js'
 import { el, button } from './dom.js'
-import { listView, marketNav } from './list.js'
+import { listView } from './list.js'
+import { marketNav, mascot } from './masthead.js'
 import { detailView } from './detail.js'
 
 const site = JSON.parse(document.querySelector('#site').textContent)
@@ -22,7 +23,7 @@ function alternate(locale) {
   return href(home ? null : kind, id, locale)
 }
 function refreshLinks() {
-  for (const anchor of main.querySelectorAll('[data-kind]')) {
+  for (const anchor of document.querySelectorAll('a[data-kind]')) {
     const key = anchor.dataset.kind
     anchor.href = href(key === 'all' ? null : key)
   }
@@ -69,9 +70,21 @@ async function render({ y = 0, focus, moveFocus = false } = {}) {
     main.setAttribute('aria-busy', 'true')
     if (id || !publication) main.replaceChildren(el('p', { role: 'status' }, t.loading))
     const registry = await (publication ??= openRegistry(site))
-    const data = await (id ? registry.detail(kind, id) : registry.list(kind))
+    const data = await (id ? registry.detail(kind, id, signal) : registry.list(kind))
     if (signal.aborted) return
     ctx.registry = registry
+    const hub = site.mode === 'hub'
+    document.body.dataset.market = hub ? 'hub' : kind
+    if (!hub) document.querySelector('link[rel="icon"]').href = site.basePath + 'assets/market-' + kind + 's-hi.png'
+    const section = shell.querySelector('.hh-section')
+    section.hidden = !hub
+    if (!hub) {
+      const switcher = marketNav(ctx)
+      if (switcher) {
+        section.after(switcher)
+        signal.addEventListener('abort', () => switcher.remove(), { once: true })
+      }
+    }
     const expired = registry.expired()
     if (!expired && site.fixtureTime === undefined) {
       const timer = setTimeout(() => render({ y: scrollY }),
@@ -81,16 +94,15 @@ async function render({ y = 0, focus, moveFocus = false } = {}) {
     document.title = (id ? data.item?.copy[locale].title ?? t[data.notice] :
       kind ? t[kind] : t.market) + ' · hi harness'
     const page = id ? data.notice
-      ? el('div', { class: 'empty' }, el('h1', {}, t[data.notice]),
+      ? el('div', { class: 'empty' }, mascot(ctx, 96), el('h1', {}, t[data.notice]),
         el('a', { href: back, 'data-back': true }, t.back))
       : detailView(data, ctx)
       : listView(data, ctx)
     main.replaceChildren(...[
-      id && marketNav(ctx), !id && expired && el('p', { class: 'notice' }, t.expired), page,
+      id && hub && marketNav(ctx), !id && expired && el('p', { class: 'notice' }, t.expired), page,
+      el('footer', {}, mascot(ctx, 42), 'hi harness · ' + t.market),
     ].filter(Boolean))
     refreshLinks()
-    const active = main.querySelector('[aria-current]')
-    if (active) active.parentElement.scrollLeft = active.offsetLeft - active.parentElement.offsetLeft - 12
     const target = focus && [...main.querySelectorAll('[data-focus]')].find(a => a.dataset.focus === focus)
     if (target || moveFocus) (target || main).focus({ preventScroll: true })
     window.scrollTo(0, y)
@@ -105,7 +117,7 @@ async function render({ y = 0, focus, moveFocus = false } = {}) {
   }
 }
 
-main.addEventListener('click', event => {
+document.addEventListener('click', event => {
   const link = event.target.closest('a[data-route], a[data-back]')
   if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
@@ -114,6 +126,10 @@ main.addEventListener('click', event => {
     return
   }
   const prior = route()
+  if (link.closest('.showcase') && link.hasAttribute('aria-current')) {
+    main.querySelector('.explore').click()
+    return
+  }
   history.replaceState({ ...history.state, y: scrollY, focus: link.dataset.focus }, '')
   const from = link.dataset.focus ? { kind: prior.kind } : null
   history.pushState({ from }, '', link.href)

@@ -6,23 +6,80 @@
   font-display: swap;
 }
 
+/* Radix Slate and Blue, shared with the hi harness website. */
 :root, [data-theme="light"] {
   color-scheme: light;
+  --slate-1: #fcfcfd;
+  --slate-2: #f9f9fb;
+  --slate-3: #f0f0f3;
+  --slate-4: #e8e8ec;
+  --slate-5: #e0e1e6;
+  --slate-6: #d9d9e0;
+  --slate-7: #cdced6;
+  --slate-8: #b9bbc6;
+  --slate-9: #8b8d98;
+  --slate-10: #80838d;
+  --slate-11: #60646c;
+  --slate-12: #1c2024;
+  --blue-1: #fbfdff;
+  --blue-2: #f4faff;
+  --blue-3: #e6f4fe;
+  --blue-4: #d5efff;
+  --blue-5: #c2e5ff;
+  --blue-6: #acd8fc;
+  --blue-7: #8ec8f6;
+  --blue-8: #5eb1ef;
+  --blue-9: #0090ff;
+  --blue-10: #0588f0;
+  --blue-11: #0d74ce;
+  --blue-12: #113264;
   --paper: #fff;
-  --surface: #f9f9fb;
-  --ink: #1c2024;
-  --soft: #60646c;
-  --line: #d9d9e0;
-  --accent: #0d74ce;
+  --surface: var(--slate-2);
+  --lift: 0 18px 55px -22px rgb(22 58 110 / 17%);
+  --edge: rgb(255 255 255 / 95%);
+  --canvas: var(--slate-1);
+  --panel: var(--paper);
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --paper: #111113;
-  --surface: #18191b;
-  --ink: #edeef0;
-  --soft: #b0b4ba;
-  --line: #363a3f;
-  --accent: #70b8ff;
+  --slate-1: #111113;
+  --slate-2: #18191b;
+  --slate-3: #212225;
+  --slate-4: #272a2d;
+  --slate-5: #2e3135;
+  --slate-6: #363a3f;
+  --slate-7: #43484e;
+  --slate-8: #5a6169;
+  --slate-9: #696e77;
+  --slate-10: #777b84;
+  --slate-11: #b0b4ba;
+  --slate-12: #edeef0;
+  --blue-1: #0d1520;
+  --blue-2: #111927;
+  --blue-3: #0d2847;
+  --blue-4: #003362;
+  --blue-5: #004074;
+  --blue-6: #104d87;
+  --blue-7: #205d9e;
+  --blue-8: #2870bd;
+  --blue-9: #0090ff;
+  --blue-10: #3b9eff;
+  --blue-11: #70b8ff;
+  --blue-12: #c2e6ff;
+  --paper: var(--slate-1);
+  --surface: var(--slate-2);
+  --lift: 0 18px 55px -22px rgb(0 5 18 / 48%);
+  --edge: rgb(214 234 255 / 7%);
+  --canvas: #111318;
+  --panel: #161920;
+}
+:root, [data-theme] {
+  --ink: var(--slate-12);
+  --soft: var(--slate-11);
+  --line: var(--slate-6);
+  --accent: var(--blue-11);
+  --deep: var(--blue-12);
+  --tint: var(--blue-3);
 }
 :root {
   --gutter: 40px;
@@ -39,7 +96,20 @@ body { margin: 0; }
 .hh-bar, .hh-brand, .hh-actions { display: flex; align-items: center; }
 .hh-bar { min-height: 74px; gap: 22px; }
 .hh-brand { gap: 9px; font-size: 1.24rem; font-weight: 720; letter-spacing: -.045em; }
-.hh-brand img { object-fit: contain; }
+.hh-brand img {
+  width: 48px;
+  height: 30px;
+  margin-inline: -7px;
+  object-fit: cover;
+  object-position: top;
+  clip-path: inset(0 18%);
+  filter: contrast(1.12);
+  mix-blend-mode: multiply;
+}
+[data-theme="dark"] .hh-brand img {
+  filter: invert(1) hue-rotate(180deg) contrast(1.12) brightness(1.15);
+  mix-blend-mode: screen;
+}
 .hh-section { border-left: 1px solid var(--line); padding-left: 22px; font-weight: 560; }
 .hh-actions { margin-left: auto; gap: 10px; font-size: .925rem; font-weight: 540; }
 .hh-actions a, .hh-actions button {

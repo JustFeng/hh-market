@@ -1,5 +1,7 @@
 import { en, zh } from '../locales/market.js'
-import { el, image, button } from './dom.js'
+import { el, image, button, icon } from './dom.js'
+import { introduction, marketNav, mascot } from './masthead.js'
+import { ideaText, petPreview, themePreview } from './preview.js'
 
 export function compatible(os, platform) {
   if (!platform || !os?.length) return true
@@ -26,51 +28,128 @@ export function filterCards(cards, params, locale, platforms) {
   })
 }
 
-const icons = {
-  idea: 'M9 17c0-3-4-3.5-4-8a7 7 0 1 1 14 0c0 4.5-4 5-4 8H9Zm1 4h4m-2-4v-6m-2-2 2 2 2-2',
-  pet: 'M12 11c-3 0-5 3-6 5s0 5 3 4l3-1 3 1c3 1 4-2 3-4s-3-5-6-5ZM4 8a2 2.5 0 1 0 .1 0ZM9 3a2 2.5 0 1 0 .1 0ZM15 3a2 2.5 0 1 0 .1 0ZM20 8a2 2.5 0 1 0 .1 0Z',
-  theme: 'M5 3h14v7H5zM19 6h3v7H12v3m-2 0h4v5h-4z',
-  plugin: 'M9 3H4v6a3 3 0 1 1 0 6v5h5a3 3 0 1 1 6 0h5v-5a3 3 0 1 0 0-6V3h-5a3 3 0 1 1-6 0Z',
-  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
-  arrow: 'M5 12h14m-6-6 6 6-6 6',
-}
-function icon(name) {
-  const node = el('span', { class: 'icon', 'aria-hidden': true })
-  node.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${icons[name]}"/></svg>`
-  return node
+const platforms = [['darwin', 'macOS'], ['win32', 'Windows'], ['linux', 'Linux']]
+
+function pluginInfo({ data, version }, t) {
+  const tags = platforms.filter(([key]) => compatible(data.os, key)).map(([, label]) => label)
+  const evidence = el('span', { class: 'evidence' },
+    data.evidence !== 'digest-only' && icon('shield'), t[data.evidence])
+  const row = (label, values) => el('div', { class: 'tags' }, el('span', {}, label),
+    ...values.map(value => el('span', { class: 'badge' }, value)))
+  return el('div', { class: 'package' },
+    el('div', { class: 'package-name' }, el('code', {}, 'npm ', data.name),
+      el('span', { class: 'badge' }, 'v' + version)),
+    row(t.platforms, tags.length ? tags : data.os ?? []),
+    row(t.permissions, data.permissions.length ? data.permissions : [t.none]), evidence)
 }
 
-function cardLink(card, ctx) {
+function ideaInfo(item, ctx, entry, available) {
+  const { t, locale, registry, signal } = ctx
+  const { data } = item
+  const draft = data.mode === 'draft'
+  const text = ideaText(data, locale)
+  const copy = button(draft ? t.copyDraft : t.copyRef, async () => {
+    if (registry.expired()) return location.reload()
+    try {
+      await navigator.clipboard.writeText(text)
+      copy.textContent = t.copied
+    } catch {
+      copy.textContent = t.copyFailed
+    }
+  }, { class: 'copy', disabled: !available || registry.expired(), 'aria-live': 'polite' })
+  copy.prepend(icon('copy'))
+  entry.append(copy)
+  signal.addEventListener('abort', () => copy.remove(), { once: true })
+  return el('div', { class: 'prompt' },
+    el('span', { class: 'badge' }, draft ? t.newChat : t.ideasList),
+    el('blockquote', {}, text), el('span', { class: 'open-detail' }, t.details, icon('arrow')))
+}
+
+// Independent sites hydrate only visible previews. Keep the hub index-only and
+// cancel pending work and release decoded sheets when a preview leaves the grid.
+function previews(ctx) {
+  const { registry, kind, signal, t } = ctx
+  const tasks = new WeakMap()
+  const waiting = new Set()
+  const active = new Map()
+  let pending = 0
+  function pump() {
+    while (!signal.aborted && pending < 3 && waiting.size) {
+      const node = waiting.values().next().value
+      waiting.delete(node)
+      const controller = new AbortController()
+      active.set(node, controller)
+      pending++
+      tasks.get(node)(controller.signal).catch(() => {
+        if (!controller.signal.aborted) node.replaceChildren(t.previewError)
+      }).finally(() => {
+        pending--
+        pump()
+      })
+    }
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) {
+        if (!active.has(target)) waiting.add(target)
+      } else {
+        waiting.delete(target)
+        active.get(target)?.abort()
+        active.delete(target)
+      }
+    }
+    pump()
+  }, { rootMargin: '240px 0px' })
+  signal.addEventListener('abort', () => {
+    observer.disconnect()
+    waiting.clear()
+    for (const controller of active.values()) controller.abort()
+    active.clear()
+  }, { once: true })
+  return (card, link, entry) => {
+    const slot = el('div', { class: 'showroom' }, t.loading)
+    tasks.set(slot, async signal => {
+      const { item, availability } = await registry.detail(kind, card.id, signal)
+      signal.throwIfAborted()
+      const preview = { ...ctx, signal, link, archive: () => registry.bytes(item.data.archive, signal) }
+      const content = kind === 'theme' ? themePreview(item, preview, true)
+        : kind === 'pet' ? petPreview(item, preview, true)
+        : kind === 'plugin' ? pluginInfo(item, t)
+        : ideaInfo(item, preview, entry, availability === 'ready')
+      slot.replaceChildren(content)
+      signal.addEventListener('abort', () => slot.replaceChildren(t.loading), { once: true })
+    })
+    observer.observe(slot)
+    return slot
+  }
+}
+
+function cardLink(card, ctx, preview) {
   const { t, locale, href } = ctx
   const kind = card.id.split('/')[0]
   const copy = card.copy[locale]
-  return el('a', { class: 'card', href: href(kind, card.id), 'data-focus': card.id, 'data-route': true },
-    el('div', { class: 'card-head' },
-      el('span', { class: 'thumb' }, card.thumbnail ? image(card.thumbnail, '', ctx) : icon(kind)),
-      el('span', {}, t[kind]), card.availability === 'view-only' && el('span', { class: 'badge' }, t.viewOnly),
-      icon('arrow')),
-    el('h2', {}, copy.title), el('p', {}, copy.summary),
-    el('div', { class: 'byline' }, el('span', {}, card.author), el('span', {}, card.version)))
-}
-
-export function marketNav({ site, kind, t, href }) {
-  const hub = site.mode === 'hub'
-  const choices = Object.keys(site.routes)
-  if (!site.crossNav || choices.length < 2) return null
-  if (hub) choices.unshift(null)
-  return el('nav', { class: 'markets', 'aria-label': t.markets },
-    ...choices.map(k => {
-      const local = !k || site.enabled.includes(k)
-      return el('a', { href: href(k), 'data-route': local,
-        'data-kind': k ?? 'all', 'aria-current': k === kind ? 'page' : null,
-        rel: local ? null : 'noreferrer' }, t[k ?? 'all'], local ? '' : ' ↗')
-    }))
+  const link = el('a', { class: 'card', href: href(kind, card.id), 'data-focus': card.id,
+    'data-route': true, 'data-category': kind })
+  const entry = preview && kind === 'idea' ? el('article', { class: 'idea-entry' }, link) : link
+  const visual = preview?.(card, link, entry)
+  const stage = kind === 'pet' || kind === 'theme'
+  const badge = card.availability === 'view-only' && el('span', { class: 'badge' }, t.viewOnly)
+  const byline = el('div', { class: 'byline' }, el('span', {}, card.author),
+    !(preview && kind === 'plugin') && el('span', {}, card.version))
+  const label = !preview && el('div', { class: 'card-head' },
+    el('span', { class: 'thumb' }, card.thumbnail ? image(card.thumbnail, '', ctx) : icon(kind)),
+    el('span', {}, t[kind]), badge, icon('arrow'))
+  link.append(...[stage && visual, label,
+    el('div', { class: 'card-title' }, el('h2', {}, copy.title), preview && badge,
+      preview && kind !== 'idea' && icon('arrow')),
+    el('p', {}, copy.summary), !stage && visual, byline].filter(Boolean))
+  return { entry, link }
 }
 
 export function listView(cards, ctx) {
   const { site, t, kind, locale, signal, refreshLinks } = ctx
-  const hero = site.mode === 'multi-home' ? kind + 's' : 'hero'
+  const hub = site.mode === 'hub'
+  const preview = hub ? null : previews(ctx)
   const params = new URLSearchParams(location.search)
   const search = el('input', { type: 'search', name: 'q', placeholder: t.search,
     'aria-label': t.search, value: params.get('q') ?? '' })
@@ -85,12 +164,12 @@ export function listView(cards, ctx) {
   const tag = select('tag', t.tags, [['', t.tags], ...[...tags].map(key => [key, Object.hasOwn(t, key) ? t[key] : key])])
   const sort = select('sort', t.sort, [['featured', t.featured], ['recent', t.recent], ['name', t.name]])
   const platform = select('platform', t.platform,
-    [['', t.platform], ['darwin', 'macOS'], ['win32', 'Windows'], ['linux', 'Linux']])
+    [['', t.platform], ...platforms])
   const filters = el('div', { class: 'filters', role: 'search' },
     el('label', { class: 'search' }, icon('search'), search), platform, tag, sort)
   const grid = el('div', { class: 'cards' })
   const count = el('p', { class: 'count', role: 'status' })
-  const empty = el('section', { class: 'empty' }, el('h2', {}, t.empty), el('p', {}, t.emptyHint),
+  const empty = el('section', { class: 'empty' }, mascot(ctx, 96), el('h2', {}, t.empty), el('p', {}, t.emptyHint),
     button(t.reset, () => {
       search.value = tag.value = platform.value = ''
       sort.value = 'featured'
@@ -104,10 +183,10 @@ export function listView(cards, ctx) {
       (matches.length === 1 ? t.result : t.results)
     empty.hidden = matches.length > 0
     grid.replaceChildren(...matches.map(card => {
-      if (!rendered.has(card)) rendered.set(card, cardLink(card, ctx))
-      const link = rendered.get(card)
+      if (!rendered.has(card)) rendered.set(card, cardLink(card, ctx, preview))
+      const { link, entry } = rendered.get(card)
       link.href = ctx.href(card.id.split('/')[0], card.id)
-      return link
+      return entry
     }))
   }
   function update() {
@@ -124,10 +203,15 @@ export function listView(cards, ctx) {
   }
   filters.addEventListener('input', update, { signal })
   results()
+  const nav = hub && marketNav(ctx, true)
+  const heading = el('div', { class: 'directory' },
+    !nav && icon('sprout'), el('h2', {}, kind ? t[kind] : t.directory), count)
+  if (nav) {
+    const all = nav.querySelector('[data-kind="all"]')
+    if (!kind) heading.querySelector('h2').replaceChildren(all)
+    else heading.prepend(all)
+    nav.append(heading)
+  }
   return el('div', { class: 'listing' },
-    el('div', { class: 'hero' },
-      el('div', {}, el('h1', {}, t[hero]), el('p', { class: 'intro' }, t[hero + 'Intro'])),
-      el('img', { width: 184, height: 184, src: site.basePath + 'assets/market-' + hero + '-hi.png',
-        alt: t[hero + 'Alt'] })),
-    marketNav(ctx), filters, count, grid, empty)
+    introduction(ctx, search), nav || heading, filters, grid, empty)
 }

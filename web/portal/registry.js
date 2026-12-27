@@ -14,8 +14,8 @@ async function verified(url, digest, length, signal) {
 
 export async function openRegistry(site) {
   const base = site.basePath + 'registry/v1/'
-  async function json(path, sha256) {
-    return JSON.parse(new TextDecoder().decode(await verified(base + path, sha256)))
+  async function json(path, sha256, signal) {
+    return JSON.parse(new TextDecoder().decode(await verified(base + path, sha256, undefined, signal)))
   }
   // The build pins the exact bytes of the verified Ed25519 pointer.
   const current = await json('current.json', site.pointerHash)
@@ -35,17 +35,18 @@ export async function openRegistry(site) {
   }
   return {
     id: current.registryId,
+    counts: Object.fromEntries(manifest.indexes.map(({ kind, count }) => [kind, count])),
     expiresAt: Date.parse(current.expiresAt),
     expired: () => (site.fixtureTime ?? Date.now()) >= Date.parse(current.expiresAt),
     async list(kind) {
       if (kind) return index(kind)
       return (await Promise.all(site.enabled.map(index))).flat()
     },
-    async detail(kind, id) {
+    async detail(kind, id, signal) {
       if (withdrawn.has(id)) return { notice: 'withdrawn' }
       const ref = hidden.items[id] ?? (await index(kind)).find(card => card.id === id)
       if (!ref) return { notice: 'missing' }
-      const item = await json(prefix + ref.detailPath, ref.detailSha256)
+      const item = await json(prefix + ref.detailPath, ref.detailSha256, signal)
       check(item.id === id && (!ref.version || item.version === ref.version))
       return { item, availability: ref.availability }
     },

@@ -1,11 +1,11 @@
 # Market illustrations
 
-The project supplied five Nano Banana illustrations of Hi for redistribution with the market. Each is an original 560 × 560 transparent RGBA PNG, copied without alteration. The underlying Hi character is credited to the hi harness contributors. See [the pinned website attribution](NOTICE.md), [source checksums](sources.json) and [Apache 2.0 license](LICENSE.txt). These generated adaptations are separate from the original website files. No third-party stock artwork or additional endorsement is implied.
+The project supplied five Nano Banana illustrations of Hi for redistribution with the market. Each 560 × 560 RGBA PNG uses the project's updated transparent matte. The underlying Hi character is credited to the hi harness contributors. See [the pinned website attribution](NOTICE.md), [source checksums](sources.json) and [Apache 2.0 license](LICENSE.txt). These generated adaptations are separate from the original website files. No third-party stock artwork or additional endorsement is implied.
 
 | File | Use | SHA-256 |
 | --- | --- | --- |
-| market-hero-hi.png | Unified market | 7e1a46391ee54747ccb221318ad7ba7f3cb2d03e8c01ea4c2b42ef075756a85c |
-| market-ideas-hi.png | Ideas | aa1084c624234d225580a9bc468da60eff641ec94d98f53758201adaa0e4fff1 |
-| market-pets-hi.png | Pets | e5aa19a9cd3978e3384578e36f16745c6b4ba19a8ce2780d2c23088996995ccb |
-| market-themes-hi.png | Themes | 953f34dc6cf14be79c62875395c0350ec513894552d80f52420c0218cfc81779 |
-| market-plugins-hi.png | Plugins | 83148391c69d247ec94d77b226937685d5501bbac7b4098dfdf6d362834dd97d |
+| market-hero-hi.png | Unified market | 429ba5079b3cadbd8e859174293b5029da0520b66783bf6485b7b523ad77d014 |
+| market-ideas-hi.png | Ideas | 1a054ac42e0c1c001f8faccc7322f7e61c14ef767af7ed87f3c8830286ffcb2a |
+| market-pets-hi.png | Pets | bb83e67ff62ab60d5bab28df01a82e75f510090cb6a60152ce758cd59800fa2d |
+| market-themes-hi.png | Themes | f41c4e7c3fd3bd6de5c5ec565cdd8d074de490226945805449f0a3f7168069ff |
+| market-plugins-hi.png | Plugins | 6cfa75abae8d815bcf684a2aed636a9143fe907c701999b18d213cab79a2317e |

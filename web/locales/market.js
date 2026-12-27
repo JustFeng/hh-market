@@ -1,6 +1,8 @@
 export const en = {
   market: 'Market', all: 'All', idea: 'Ideas', pet: 'Pets', theme: 'Themes', plugin: 'Plugins',
   hero: 'hi harness Market', ideas: 'Ideas', pets: 'Desktop pets', themes: 'Themes', plugins: 'Plugins',
+  explore: 'Explore the market', directory: 'All items', item: 'item', items: 'items',
+  newChat: 'New chat', ideasList: 'Ideas list', details: 'View details', copyFailed: 'Open details to copy manually.',
   heroIntro: 'Find ideas, desktop companions, themes and plugins for hi harness.',
   ideasIntro: 'Start a conversation with a draft or open a built-in workflow.',
   petsIntro: 'Meet a companion for your desktop. Preview its moves before you import it.',
@@ -44,6 +46,8 @@ export const en = {
 export const zh = {
   market: '市场', all: '全部', idea: '点子', pet: '宠物', theme: '皮肤', plugin: '插件',
   hero: 'hi harness 市场', ideas: '点子市场', pets: '桌宠市场', themes: '皮肤市场', plugins: '插件市场',
+  explore: '浏览市场', directory: '全部条目', item: '个条目', items: '个条目',
+  newChat: '新对话', ideasList: '点子列表', details: '查看详情', copyFailed: '请打开详情手动复制。',
   heroIntro: '为 hi harness 挑选点子、桌宠、皮肤和插件。',
   ideasIntro: '从一段草稿开始对话，或打开内置流程。',
   petsIntro: '给桌面找个小伙伴，先看看它的动作再导入。',

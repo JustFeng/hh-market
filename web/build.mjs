@@ -20,7 +20,7 @@ function page(site, target, locale) {
   <meta name="referrer" content="no-referrer">
   <script src="${basePath}shell/theme.js"></script>
   <title>hi harness · ${en ? 'Market' : '市场'}</title>
-  <link rel="icon" href="${basePath}assets/favicon.png">
+  <link rel="icon" href="${basePath}assets/market-${site.mode === 'hub' ? 'hero' : (target.kind ?? site.enabled[0]) + 's'}-hi.png">
   <link rel="alternate" hreflang="en" href="${href('en')}">
   <link rel="alternate" hreflang="zh-CN" href="${href('zh-CN')}">
   <link rel="stylesheet" href="${basePath}shell/tokens.css">
@@ -28,7 +28,7 @@ function page(site, target, locale) {
   <script type="application/json" id="site">${config}</script>
   <script type="module" src="${basePath}portal/index.js"></script>
 </head>
-<body>
+<body class="portal">
   <div id="shell"></div>
   <main class="hh-wrap" tabindex="-1">
     <p role="status">${en ? 'Loading market…' : '正在加载市场…'}</p>
@@ -57,19 +57,32 @@ export function build({ env = process.env, config, trust, out = join(web, 'dist'
       {}, ...site.enabled.map(kind => ({ kind })),
       ...Array.from(ids, id => ({ id, kind: id.split('/')[0] })),
     ]
+    let pages = 0
     for (const target of targets) {
       for (const locale of languages) {
         const path = hrefFor(site, { ...target, locale })
         const match = parseRoute(site, path)
         if (!match || match.id !== target.id) throw new Error('Ambiguous market route')
-        emit(path.slice(site.basePath.length) + 'index.html', page(site, target, locale))
+        const html = page(site, target, locale)
+        emit(path.slice(site.basePath.length) + 'index.html', html)
+        pages++
+        if (target.kind && !target.id && site.mode === 'multi-home' &&
+            site.routes[target.kind] === '/market/' + target.kind + 's/') {
+          const alias = (locale === 'en' ? '' : 'zh/') + target.kind + 's/'
+          if (parseRoute(site, site.basePath + alias)?.kind === target.kind) {
+            emit(alias + 'index.html', html)
+            pages++
+          }
+        }
       }
     }
     for (const folder of ['shell', 'portal', 'locales']) {
       cpSync(join(web, folder), join(root, folder), { recursive: true,
         filter: path => !path.endsWith('.gitkeep') })
     }
-    const heroes = site.mode === 'hub' ? ['hero'] : site.enabled.map(k => k + 's')
+    const heroes = site.mode === 'hub'
+      ? ['hero', ...(site.crossNav ? Object.keys(site.routes).map(k => k + 's') : [])]
+      : site.enabled.map(k => k + 's')
     for (const file of ['brand.png', 'favicon.png', 'inter-latin.woff2', 'NOTICE.md', 'ASSETS.md',
       'sources.json', 'LICENSE.txt', 'INTER-LICENSE.txt', ...heroes.map(h => 'market-' + h + '-hi.png')]) {
       emit('assets/' + file, readFileSync(join(web, 'assets', file)))
@@ -87,7 +100,7 @@ export function build({ env = process.env, config, trust, out = join(web, 'dist'
     }
     writeFileSync(join(staging, marker), JSON.stringify({ sequence: site.sequence, hash: site.pointerHash }))
     renameSync(staging, destination)
-    return { out: destination, site, pages: targets.length * languages.length }
+    return { out: destination, site, pages }
   } finally {
     rmSync(staging, { force: true, recursive: true })
   }
