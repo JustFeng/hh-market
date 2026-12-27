@@ -2,6 +2,8 @@
 
 This repository builds a bilingual market from four independent Git sources. The [sync engine](core/README.md) verifies the inputs and signs local snapshots. The [portal](web/README.md) and [administration console](admin/README.md) share the catalog and use separate HTTPS origins. GitHub workflows have read-only permissions and run validation only.
 
+See the [deployment guide](deploy/DEPLOYMENT.md) to publish, serve and operate the marketplace.
+
 ## Run the local demo
 
 Follow the [setup guide](tools/README.md) to clone the four source repositories beside this checkout, configure certificate trust and select an isolated state directory. From the platform root, run these commands in an interactive terminal.
