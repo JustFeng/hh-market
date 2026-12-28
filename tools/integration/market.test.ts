@@ -16,6 +16,7 @@ test('one HTTPS service connects the portal, admin session, Git CAS, sync and da
   const roots = getCACertificates()
   Object.assign(process.env, {
     HH_MARKET_HOME: box.home,
+    HH_MARKET_OFFLINE: '1',
     HH_MARKET_GOVERNANCE_REPO: box.governanceRepo,
     XDG_CONFIG_HOME: join(box.root, 'config'),
     ADMIN_TOKEN_SHA256: sha256(token),
@@ -92,6 +93,7 @@ test('one HTTPS service connects the portal, admin session, Git CAS, sync and da
           assert.equal(active.headers.get('X-Active-Revision'), report.revision)
           assert.equal(active.headers.get('X-Active-Governance'), commit)
           assert.equal(report.governanceCommit, commit)
+          assert.equal(report.sources[0].transport, 'local-git')
           const root = portal + '/registry/v1/snapshots/' + current.revision + '/'
           assert.equal(
             (await json(root + 'withdrawn.json')).items.includes(id),

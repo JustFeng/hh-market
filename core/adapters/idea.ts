@@ -1,9 +1,9 @@
 import { type Entry, type Item, requireValue } from '../model.ts'
-import type { GitTree } from '../sources/git.ts'
+import type { SourceTree } from '../sources/tree.ts'
 import { utf8 } from '../verify/inputs.ts'
 
 export async function idea(
-  tree: GitTree,
+  tree: SourceTree,
   dir: string,
   entry: Entry,
 ): Promise<Extract<Item, { kind: 'idea' }>['data']> {

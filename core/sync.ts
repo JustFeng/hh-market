@@ -61,16 +61,14 @@ export async function perform(s: Settings, job: Job, run: Run): Promise<Run> {
   await mkdir(s.privateDir, { recursive: true, mode: 0o700 })
   const stage = await mkdtemp(join(s.privateDir, 'stage-'))
   try {
-    const scans = await collect(
-      s,
-      active.snapshot,
-      stage,
-      active.ledger.commits,
-      job.sourceId,
-      active.ledger.validation,
-    )
+    const scans = await collect(s, active.snapshot, stage, active.ledger, job.sourceId)
+    run.sources = scans.map((scan) => scan.report)
+    if (job.sourceId && scans[0]?.report.commit) run.commit = scans[0].report.commit
     const merged = merge(active.snapshot, scans, active.ledger, active.expired)
-    if (!active.pointer && !scans.some((scan) => scan.complete)) {
+    if (
+      scans.some((scan) => scan.report.transport === 'remote-index' && !scan.complete) ||
+      (!active.pointer && !scans.some((scan) => scan.complete))
+    ) {
       return {
         ...run,
         state: 'failed',
@@ -82,6 +80,7 @@ export async function perform(s: Settings, job: Job, run: Run): Promise<Run> {
     const candidate = job.rollback
       ? rollbackSelection(await priorSnapshot(s, active, job.rollback), merged, active.snapshot)
       : merged
+    if (job.rollback) delete merged.ledger.itemHashes
     let controls = before
     for (let attempt = 0; attempt < 3; attempt++) {
       if (attempt) controls = await governance(s)
@@ -93,7 +92,6 @@ export async function perform(s: Settings, job: Job, run: Run): Promise<Run> {
         governanceCommit: controls.commit,
         counts: summarize(next, merged.checked, merged.rejected),
         issues: merged.issues,
-        ...(job.sourceId && scans[0]?.commit ? { commit: scans[0].commit } : {}),
       }
       if (job.mode === 'check') return result
       const inventory = inventoryFor(active.inventory, candidate, next, result, scans)

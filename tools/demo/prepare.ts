@@ -10,6 +10,7 @@ import { requireValue, MarketError } from '../../core/model.ts'
 import { atomic, optional, saveJson } from '../../core/files.ts'
 import { branchHead, resolveRef, headCommit } from '../../core/sources/git.ts'
 import { loopback } from '../../core/sources/registry.ts'
+import { openSource } from '../../core/sources/tree.ts'
 import { locked } from '../../core/queue.ts'
 import { project } from '../../core/verify/inputs.ts'
 import { configuredClient } from './client.ts'
@@ -121,7 +122,7 @@ export async function prepare(engine: SyncEngine = createSyncEngine()) {
   const trust = await engine.prepare()
   const commits: Record<string, string> = {}
   for (const source of s.sources)
-    commits[source.sourceId] = await branchHead(s.paths[source.sourceId]!, source.ref)
+    commits[source.sourceId] = (await openSource(s, source)).commit
   const governance = await branchHead(s.governanceRepo, s.governanceRef)
   const platform = await headCommit(project)
   if (s.governanceRef === 'refs/heads/governance') {

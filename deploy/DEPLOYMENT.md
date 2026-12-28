@@ -3,7 +3,7 @@
 This guide sets up one publisher, one Admin process and one or four static sites on a single host. Start with the unified hub for the shortest path. Use the [isolated demo](#isolated-local-demo) only for local testing.
 
 1. [Plan the deployment](#1-plan-the-deployment)
-2. [Install the platform and source histories](#2-install-the-platform-and-source-histories)
+2. [Install the platform](#2-install-the-platform)
 3. [Review the configuration](#3-review-the-configuration)
 4. [Provision trust and Admin credentials](#4-provision-trust-and-admin-credentials)
 5. [Check, publish and build](#5-check-publish-and-build)
@@ -29,7 +29,7 @@ sync engine ---> signed registry ---> portal builder ---> static HTTPS sites
                              anonymous POST to Admin API             optional app preview
 ```
 
-The sync engine reads committed Git blobs, validates packages and publishes to local disk. The builder verifies the signed pointer and copies the matching registry data into the static site. The browser checks the pointer against the hash embedded in its HTML. **Deploy the HTML and registry together after every publication**, including renewals that keep the same revision.
+The sync engine resolves each GitHub branch, reads its index and downloads only the required files at that commit. It validates packages and publishes to local disk. The builder verifies the signed pointer and copies the matching registry data into the static site. The browser checks the pointer against the hash embedded in its HTML. **Deploy the HTML and registry together after every publication**, including renewals that keep the same revision.
 
 The thin Admin API shares the engine, its active catalog and the governance repository. It serves the console on a separate HTTPS hostname. Only the anonymous statistics operation is proxied from public sites. SQLite holds daily counts. The optional client handles `hiharness://market/open` links for previews. A preview carries `v=1`, `registry`, `kind`, `source`, `slug` and `version`. An authenticated client can use the [bridge contract](../contracts/v1/bridge.openapi.json) under `/v1/market` for confirmed actions. The portal works without a client. Keep the bridge off the public proxy.
 
@@ -40,9 +40,9 @@ The thin Admin API shares the engine, its active catalog and the governance repo
 - Provision a dedicated `market` user, a `market-web` group shared with the Nginx worker, and `/srv/market` owned by `market` with mode `0755`. Point DNS for `market.example.org` and `admin.example.org` at Nginx and issue certificates for your actual hosts. Substitute your hosts and paths consistently. A different port on the same hostname does not isolate cookies.
 - Use a private terminal as `market` unless a step specifies the system administrator. The `ops` files, unit and proxy configuration below are **operator-created examples**. They are outside the checkout. The repository provides the engine, builder and request handlers.
 
-## 2. Install the platform and source histories
+## 2. Install the platform
 
-Start in an empty deployment directory. Use full histories and tags for ancestry and release checks. The four bare clones need no working trees.
+Start in an empty deployment directory. Install only the platform. The publisher needs HTTPS access to `github.com` for ref resolution and `raw.githubusercontent.com` for the configured indexes and files. The four source repositories require no local copies or manual updates.
 
 ```sh
 cd /srv/market
@@ -51,11 +51,8 @@ node --version
 pnpm --version
 git --version
 git clone --branch main https://github.com/JustFeng/hh-market.git
-mkdir -p ops sources state sites
+mkdir -p ops state sites
 chmod 0755 sites
-for name in hh-market-ideas hh-market-pets hh-market-themes hh-market-plugins; do
-  git clone --bare --branch main "https://github.com/JustFeng/$name.git" "sources/$name"
-done
 cd hh-market
 pnpm install --frozen-lockfile
 pnpm check
@@ -65,8 +62,7 @@ Save these assignments as `/srv/market/ops/market.env`. Use plain absolute paths
 
 ```ini
 HH_MARKET_HOME=/srv/market/state
-HH_MARKET_SOURCES=/srv/market/sources
-HH_MARKET_GOVERNANCE_REPO=/srv/market/state/governance.git
+HH_MARKET_GOVERNANCE_REPO=/srv/market/hh-market
 XDG_CONFIG_HOME=/srv/market/state/config
 PORTAL_MODE=hub
 SHOW_CROSS_NAV=true
@@ -82,12 +78,11 @@ set -a
 set +a
 ```
 
-Seed the dedicated governance repository **once** from the platform's remote-tracking branch. Keep its local `refs/heads/governance` authoritative for this deployment. The Admin writer updates that exact ref. Back it up separately and never merge it into `main` or reset it during source refresh.
+The platform checkout also holds the local `governance` branch for Admin overrides. Sync can read the remote-tracking branch on a fresh checkout. Create the local branch once before enabling Admin writes. Keep the working tree on `main`. Back up `governance` before replacing the platform checkout and never reset it during refresh.
 
 ```sh
-git init --bare "$HH_MARKET_GOVERNANCE_REPO"
-git -C "$HH_MARKET_GOVERNANCE_REPO" fetch "$PWD" refs/remotes/origin/governance:refs/heads/governance
-git -C "$HH_MARKET_GOVERNANCE_REPO" ls-tree -r --name-only governance
+git show-ref --verify --quiet refs/heads/governance || git branch --no-track governance origin/governance
+git ls-tree -r --name-only governance
 ```
 
 Expect `overrides/.gitkeep` or override JSON files. Without `HH_MARKET_HOME` the engine uses `~/.hh-market/demo`. Keep the state root and its `private/` directory owned by the service user with mode `0700` and outside all checkouts and web roots.
@@ -96,18 +91,50 @@ Expect `overrides/.gitkeep` or override JSON files. Without `HH_MARKET_HOME` the
 
 ### Sources
 
-[config/sources.json](../config/sources.json) is an array. All six fields are required. Each unique `sourceId` selects a source for the CLI. Each singular `kind` selects a portal category. The repository name after the slash is the directory under `HH_MARKET_SOURCES`. Its `root` contains `<slug>/market.json`.
+The CLI, cron job and Admin publisher use [config/sources.json](../config/sources.json) by default. Each `sourceId` selects one repository. Its `kind` selects a portal category and `root` contains `<slug>/market.json`. The optional `indexPath` defaults to `index.json` at repository root.
 
 ```json
 [
-  {"sourceId": "ideas", "kind": "idea", "repo": "JustFeng/hh-market-ideas", "ref": "refs/heads/main", "root": "items", "adapter": "git-idea"},
-  {"sourceId": "pets", "kind": "pet", "repo": "JustFeng/hh-market-pets", "ref": "refs/heads/main", "root": "items", "adapter": "git-pet"},
-  {"sourceId": "themes", "kind": "theme", "repo": "JustFeng/hh-market-themes", "ref": "refs/heads/main", "root": "items", "adapter": "git-theme"},
-  {"sourceId": "plugins", "kind": "plugin", "repo": "JustFeng/hh-market-plugins", "ref": "refs/heads/main", "root": "items", "adapter": "git-npm"}
+  {"sourceId": "ideas", "kind": "idea", "repo": "JustFeng/hh-market-ideas", "ref": "refs/heads/main", "indexPath": "index.json", "root": "items", "adapter": "git-idea"},
+  {"sourceId": "pets", "kind": "pet", "repo": "JustFeng/hh-market-pets", "ref": "refs/heads/main", "indexPath": "index.json", "root": "items", "adapter": "git-pet"},
+  {"sourceId": "themes", "kind": "theme", "repo": "JustFeng/hh-market-themes", "ref": "refs/heads/main", "indexPath": "index.json", "root": "items", "adapter": "git-theme"},
+  {"sourceId": "plugins", "kind": "plugin", "repo": "JustFeng/hh-market-plugins", "ref": "refs/heads/main", "indexPath": "index.json", "root": "items", "adapter": "git-npm"}
 ]
 ```
 
-Use a full branch or tag ref or a lowercase 40-hex commit as defined by [SourceConfig](../contracts/v1/source-entry.schema.json). The engine resolves local refs. It does not fetch them. For deployment-specific pins, point `HH_MARKET_CONFIG` at a trusted JSON file outside the checkout. [core/config.ts](../core/config.ts) reads `sourceRoot`, `sourcePaths` and `sourceRefs` (the two maps use source IDs), `governanceRepo`, `governanceRef` and `registryUrl`. File overrides take precedence over the corresponding environment defaults. Keep the governance ref unchanged with Admin. Apply the same configuration to the CLI and service.
+Set `ref` to `main`, `refs/heads/main`, a full tag ref or a pinned lowercase 40-hex commit. For GitHub, the publisher runs `git ls-remote` over HTTPS and pins the raw index and every file to the resolved SHA for that run. For example, the ideas index URL is `https://raw.githubusercontent.com/JustFeng/hh-market-ideas/<commit>/index.json`. A later publish resolves the branch again, even after a check.
+
+To use a different source list, set `HH_MARKET_CONFIG=/srv/market/ops/sources.json` in `market.env` and restart Admin. The file can be the array above or an object with `sources` and optional `sourceRefs` keyed by source ID. `--config` overrides the environment file for one invocation. Keep the CLI and Admin on the same configuration and state directory.
+
+```sh
+pnpm market:sync --config /srv/market/ops/sources.json --mode check --source ideas
+pnpm market:sync --mode publish
+```
+
+Inspect `sources[]` in the CLI JSON or authenticated `GET /api/v1/runs/<runId>`. Each entry identifies `sourceId`, `repo`, `ref`, `transport` and the resolved `commit`. Successful `remote-index` reads include `indexUrl` and `indexSha256`. The private publication journal records the run behind the active pointer. After an initial publication, unchanged items are reused from the verified snapshot when the index hashes, policy and validation inputs match. A failed index or file download, size violation or digest mismatch stops publication before replacing `current.json`.
+
+For GitLab or another host, set `rawBaseUrl` to a trusted HTTPS directory such as `https://gitlab.example.org/team/ideas/-/raw/{ref}/`. The optional `{ref}` expands to the short branch, tag or pinned SHA. A static mirror can also serve a fixed directory. The publisher uses this endpoint directly without contacting GitHub. The index may supply the upstream `commit`. Without a pin or supplied commit, the v1 `commit` field holds the first 40 hex characters of `indexSha256` as a content identifier, marked `commitSource: "index-digest"` in the run. Mirror files must match the index byte counts and hashes even if the branch moves. Use public, credential-free URLs without query strings or fragments. Redirects are rejected. Only isolated tests may use HTTP on `127.0.0.1` or `[::1]`.
+
+#### Maintain the source index
+
+On a source maintainer's machine, commit the item changes locally, then run the following from the platform checkout. Commit the resulting index in the source repository and push both commits together. `--check` compares the index with committed `HEAD` and exits nonzero if stale.
+
+```sh
+pnpm market:index --source ideas --repo ../hh-market-ideas
+pnpm market:index --source ideas --repo ../hh-market-ideas --check
+```
+
+The [SourceIndex schema](../contracts/v1/source-entry.schema.json) requires `schemaVersion: 1` and an `items` array. Each item has a `slug`, a UTC `updatedAt` and `files` with repository-relative `path`, exact `size` in bytes and lowercase `sha256`. Include the metadata and all referenced drafts, previews, manifests and assets. For reviewed plugins include the lock, the approved archive and the matching package files. The reader rejects duplicate keys, duplicate paths, traversal and unexpected file types. It limits an index to 2 MiB, a source to 4,096 files and 64 MiB of file data, a single file to 20 MiB and each request to 20 seconds. Adapters impose smaller limits for specific file types.
+
+#### Optional offline sources
+
+For an air-gapped publisher, provision local Git repositories with their histories and tags, either bare or ordinary checkouts. Use the repository names under `HH_MARKET_SOURCES` (defaulting to siblings of the platform). Select local Git with `--offline` for a single run or `HH_MARKET_OFFLINE=1` for the service and cron.
+
+```sh
+HH_MARKET_SOURCES=/srv/market/sources pnpm market:sync --offline --mode publish
+```
+
+A config object can also set `sourceRoot` for offline mode or `sourcePaths` to select `local-git` only for named sources, for example `{"sourcePaths":{"ideas":"/srv/market/ideas.git"}}`. The local reader reads committed Git objects directly and checks ancestry. It needs no index or source network access. `HH_MARKET_SOURCES` alone never switches the transport. Other supported settings are `governanceRepo`, `governanceRef` and `registryUrl`. Keep the governance ref unchanged with Admin.
 
 ### Routes and presentation
 
@@ -261,7 +288,7 @@ After initial publication, `pnpm market:sync --mode check --source ideas` and `p
 ```
 
 3. Review the archive independently. For the default path, commit the exact archive to `releases/` in the plugin source and add the approved lock fields plus `sourceId` and `file` to the platform's [config/releases.json](../config/releases.json). The example uses `plugins` and `releases/justfeng-hh-demo-clock-1.2.3.tgz`. The adapter serves reviewed Git archives through a temporary loopback npm registry. This workflow makes no public npm upload.
-4. Run `pnpm market:sync --mode check --source plugins`. For a reviewed build, the [adapter](../core/adapters/plugin.ts) checks the repository alias, tag target, ancestry, package files against Git, manifest, permissions, dist-tag and SRI against both registry metadata and downloaded bytes. A moved dist-tag is tolerated only for a previously matching integrity and dist-tag. Publish new versions for changed bytes.
+4. Run `pnpm market:sync --mode check --source plugins`. For a reviewed build, the [adapter](../core/adapters/plugin.ts) checks the repository alias, independent approval, manifest, permissions, dist-tag and SRI against registry metadata and downloaded bytes. GitHub sync verifies the release tag target. Remote sync checks each inspected member against its indexed package file at the catalog revision. Static mirrors rely on the approved lock for tag identity. Only offline Git checks local ancestry and reads package files from the tagged commit. A moved dist-tag is tolerated only for a previously matching integrity and dist-tag. Publish new versions for changed bytes.
 5. For isolated registry testing, `HH_MARKET_NPM_REGISTRY` or `registryUrl` accepts only an HTTP(S) origin on a numeric local loopback interface. The [registry reader](../core/sources/registry.ts) rejects redirects and foreign tarball paths. With a configured registry a lock may omit all three of `codeRepo`, `codeCommit` and `tag`. Without approved matching code the result is `digest-only` and view-only. The default path rejects unreviewed releases. Treat the bundled clock as a demo package. Review real production packages and their distribution channel separately.
 
 ### Build a complete static release
@@ -347,6 +374,7 @@ const admin = createAdmin({
   origin: 'https://admin.example.org',
   reportingOrigins: origins,
   governanceRepo: engine.config.governanceRepo,
+  sourceIds: engine.config.sources.map(source => source.sourceId),
   catalog: engine.catalog,
   core: {
     enqueueSync: adapt(engine.enqueueSync),
@@ -491,7 +519,7 @@ For authenticated writes send the cookie, matching `Origin`, `Content-Type: appl
 
 ### Scheduled publishing on the host
 
-Publishing signs a new sequence even when content is unchanged. Schedule a full refresh well before `expiresAt`. Save this as `/srv/market/ops/refresh.sh`, owned by `market`. It fetches only the four source repositories, advances each bare `main` without force, fetches release tags and stops on a nonzero result. Keep application updates and governance changes separate.
+Publishing signs a new sequence even when content is unchanged. Schedule a full refresh well before `expiresAt`. Save this as `/srv/market/ops/refresh.sh`, owned by `market`. It runs publication directly against the configured indexes and stops before rendering on a nonzero result. Keep application updates and governance changes separate.
 
 ```sh
 #!/bin/sh
@@ -501,15 +529,11 @@ cd /srv/market/hh-market
 set -a
 . /srv/market/ops/market.env
 set +a
-for name in hh-market-ideas hh-market-pets hh-market-themes hh-market-plugins; do
-  git -C "$HH_MARKET_SOURCES/$name" fetch --tags origin refs/heads/main:refs/heads/main
-done
-pnpm market:sync --mode check
 pnpm market:sync --mode publish
 node --experimental-strip-types /srv/market/ops/render.mjs
 ```
 
-Run `/bin/sh /srv/market/ops/refresh.sh` once as `market`. Verify the served sequence and expiry. Then add this to that user's crontab, adjusting `PATH` to include the pinned tools. The example uses Linux [flock](https://man7.org/linux/man-pages/man1/flock.1.html) from util-linux to serialize refreshes. Monitor failures, partial runs and the **served** expiry, including when a fetch or check prevents renewal.
+Run `/bin/sh /srv/market/ops/refresh.sh` once as `market`. Verify the served sequence and expiry. Then add this to that user's crontab, adjusting `PATH` to include the pinned tools. The example uses Linux [flock](https://man7.org/linux/man-pages/man1/flock.1.html) from util-linux to serialize refreshes. Monitor failures, partial runs and the **served** expiry, including when a remote read prevents renewal.
 
 ```cron
 PATH=/usr/local/bin:/usr/bin:/bin
@@ -533,7 +557,7 @@ For event-driven checking, have a trusted source automation send a [repository d
 }
 ```
 
-[tools/sync/event.ts](../tools/sync/event.ts) requires exactly those three payload keys, the numeric ID in [config/events.json](../config/events.json) and the matching repository and ref in `config/sources.json`. It checks that source using the GitHub run ID for idempotency. For event-driven **deployment**, use a separate trusted webhook receiver or deployment runner. Verify the sender's signature, reject replays, allow only the configured source and ref, then queue the same locked host refresh command as cron. Use fixed commands and fetch refs from approved repositories. No public webhook receiver ships with this app. The authenticated Admin `POST /api/v1/sync` route accepts `{"mode":"publish","sourceId":"ideas"}` after a local fetch. It queues work and returns `202` with `runId`. After a passing run, render the site.
+[tools/sync/event.ts](../tools/sync/event.ts) requires exactly those three payload keys, the numeric ID in [config/events.json](../config/events.json) and the matching repository and ref in `config/sources.json`. It checks that source using the GitHub run ID for idempotency. For event-driven **deployment**, use a separate trusted webhook receiver or deployment runner. Verify the sender's signature, reject replays, allow only the configured source and ref, then queue the same locked host refresh command as cron. Use fixed commands and the approved source configuration. No public webhook receiver ships with this app. The authenticated Admin `POST /api/v1/sync` route accepts `{"mode":"publish","sourceId":"ideas"}` directly. It queues work and returns `202` with `runId`. After a passing run, render the site.
 
 ## 8. Verify the release
 
@@ -615,18 +639,14 @@ Expect `ok`. Move a protected copy off host. To restore, stop the service, set a
 
 ## Isolated local demo
 
-Use a fresh shell, the platform checkout and the four cloned sources. Use OpenSSL for demo certificate generation. In this example the source histories live under `/srv/market/sources`. For four sibling clones set `HH_MARKET_SOURCES` to their parent. Use a short, private temporary path outside every checkout, and keep the same terminal for all commands.
+Use a fresh shell, a separate demo checkout of the platform and OpenSSL for demo certificate generation. Keep this checkout separate from the production governance branch. Use a short, private temporary path outside every checkout, and keep the same terminal for all commands.
 
 ```sh
-cd /srv/market/hh-market
+cd "$HOME/hh-market"
 umask 077
-export HH_MARKET_SOURCES=/srv/market/sources
 HH_MARKET_HOME=$(mktemp -d)
 export HH_MARKET_HOME
 export XDG_CONFIG_HOME="$HH_MARKET_HOME/config"
-export HH_MARKET_GOVERNANCE_REPO="$HH_MARKET_HOME/governance.git"
-git init --bare "$HH_MARKET_GOVERNANCE_REPO"
-git -C "$HH_MARKET_GOVERNANCE_REPO" fetch "$PWD" refs/remotes/origin/governance:refs/heads/governance
 pnpm demo:prepare
 pnpm admin:token init
 pnpm market:sync --mode check

@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process'
 import { devNull } from 'node:os'
-import { dirname } from 'node:path'
+import { dirname, parse } from 'node:path'
 import { promisify } from 'node:util'
 import { MarketError, requireValue } from '../model.ts'
 import { commitPattern, filePattern, utf8 } from '../verify/inputs.ts'
+import type { SourceTree } from './tree.ts'
 
 const exec = promisify(execFile)
 const env = {
@@ -33,6 +34,36 @@ async function git(repo: string, args: string[], max = 1024 * 1024) {
       },
     )
     return stdout
+  } catch {
+    throw new MarketError('source_unavailable', 'source.json')
+  }
+}
+
+// Ask for exact refs only. Run outside a checkout, with no credential helpers,
+// URL rewrites, redirect following or interactive authentication.
+export async function githubRefs(repo: string, refs: string[]) {
+  const names = refs.flatMap((ref) => ref.startsWith('refs/tags/') ? [ref, ref + '^{}'] : [ref])
+  const result = new Map<string, string>()
+  if (!names.length) return result
+  try {
+    const { stdout } = await exec('git', [
+      '-c', 'http.followRedirects=false', '-c', 'credential.helper=',
+      'ls-remote', 'https://github.com/' + repo + '.git', ...names,
+    ], {
+      cwd: parse(process.cwd()).root,
+      env: { ...env, GIT_ALLOW_PROTOCOL: 'https' },
+      timeout: 20000,
+      maxBuffer: 1024 * 1024,
+    })
+    for (const line of stdout.trim().split('\n')) {
+      const [oid, name] = line.split('\t')
+      if (oid && name && commitPattern.test(oid) && names.includes(name)) result.set(name, oid)
+    }
+    for (const ref of refs) {
+      const peeled = result.get(ref + '^{}')
+      if (peeled) result.set(ref, peeled)
+    }
+    return result
   } catch {
     throw new MarketError('source_unavailable', 'source.json')
   }
@@ -71,7 +102,7 @@ export async function branchHead(repo: string, ref: string) {
 }
 
 type Blob = { mode: string; oid: string; size: number }
-export class GitTree {
+export class GitTree implements SourceTree {
   readonly repo: string
   readonly commit: string
   readonly files: Map<string, Blob>
@@ -147,6 +178,15 @@ export class GitTree {
     requireValue(Number.isSafeInteger(time) && time > 0, 'invalid_timestamp')
     return new Date(time * 1000).toISOString()
   }
+  async codeAt(slug: string, tag: string, codeCommit: string) {
+    requireValue(
+      (await resolveRef(this.repo, 'refs/tags/' + tag)) === codeCommit &&
+        (await this.descendsFrom(codeCommit)),
+      'tag_mismatch',
+    )
+    return GitTree.open(this.repo, codeCommit, ['packages/' + slug])
+  }
+
   async descendsFrom(oid: string) {
     if (this.commit === oid) return true
     requireValue(commitPattern.test(oid), 'invalid_commit')

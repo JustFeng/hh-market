@@ -28,6 +28,7 @@ test('dispatches accept only a configured repository, identity and ref and remai
           GITHUB_RUN_ID: '123',
           GITHUB_EVENT_PATH: path,
           HH_MARKET_HOME: box.home,
+          HH_MARKET_OFFLINE: '1',
           HH_MARKET_GOVERNANCE_REPO: box.governanceRepo,
           HH_MARKET_SOURCES: process.env.HH_MARKET_SOURCES,
         },

@@ -27,6 +27,24 @@
       "type": "string",
       "pattern": "^[0-9a-f]{40}$"
     },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sourceId": { "$ref": "#/properties/sourceId" },
+          "repo": { "type": "string", "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$" },
+          "ref": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" },
+          "commit": { "$ref": "#/properties/commit" },
+          "commitSource": { "const": "index-digest" },
+          "transport": { "enum": ["remote-index", "local-git"] },
+          "indexUrl": { "type": "string", "pattern": "^https?://[^@?#\\s]+$" },
+          "indexSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        },
+        "required": ["sourceId", "repo", "ref", "transport"],
+        "additionalProperties": false
+      }
+    },
     "revision": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"

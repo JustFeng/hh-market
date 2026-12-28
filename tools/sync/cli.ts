@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { parseArgs } from 'node:util'
 import { createSyncEngine, MarketError } from '../../core/index.ts'
 import { requireValue } from '../../core/model.ts'
+import { environmentOptions } from '../../core/config.ts'
 
 async function main() {
   const { values } = parseArgs({
@@ -9,14 +10,19 @@ async function main() {
     options: {
       mode: { type: 'string' },
       source: { type: 'string' },
+      offline: { type: 'boolean' },
+      config: { type: 'string' },
       revision: { type: 'string' },
       'idempotency-key': { type: 'string' },
       history: { type: 'boolean' },
     },
   })
-  const engine = createSyncEngine()
+  const engine = createSyncEngine({
+    ...environmentOptions(values.config),
+    ...(values.offline && { offline: true }),
+  })
   if (values.history) {
-    requireValue(Object.keys(values).length === 1, 'invalid_request')
+    requireValue(!values.mode && !values.source && !values.revision && !values['idempotency-key'], 'invalid_request')
     console.log(JSON.stringify(await engine.history(), null, 2))
     return
   }

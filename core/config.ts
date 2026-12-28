@@ -8,7 +8,8 @@ import {
   type ApprovedBuild,
   requireValue,
 } from './model.ts'
-import { project, parseJson, schema, filePattern } from './verify/inputs.ts'
+import { project, parseJson, schema, filePattern, commitPattern } from './verify/inputs.ts'
+import { mirrorBase } from './sources/source-index.ts'
 
 const config = (name: string) =>
   parseJson<any>(readFileSync(join(project, 'config', name + '.json')), name + '.json')
@@ -32,21 +33,36 @@ export function settings(input: Options = {}): Settings {
   const root = resolve(input.sourceRoot ?? process.env.HH_MARKET_SOURCES ?? resolve(project, '..'))
   const paths: Record<string, string> = Object.create(null)
   const sources: Source[] = []
-  for (const entry of input.sources ?? config('sources')) {
+  const offline = input.offline || process.env.HH_MARKET_OFFLINE === '1'
+  const entries = input.sources ?? config('sources')
+  requireValue(Array.isArray(entries), 'invalid_source', 'sources.json')
+  const ids = new Set<string>()
+  for (const entry of entries) {
+    const override = input.sourceRefs && Object.hasOwn(input.sourceRefs, entry?.sourceId)
+      ? input.sourceRefs[entry.sourceId]
+      : undefined
     const source = schema<Source>(
       'source-entry#SourceConfig',
-      { ...entry, ref: input.sourceRefs?.[entry.sourceId] ?? entry.ref },
+      { ...entry, ref: override ?? entry?.ref },
       'sources.json',
     )
-    requireValue(!Object.hasOwn(paths, source.sourceId), 'duplicate_source', 'sources.json')
+    requireValue(!ids.has(source.sourceId), 'duplicate_source', 'sources.json')
+    ids.add(source.sourceId)
     requireValue(
       !source.repo.endsWith('/..') && !source.repo.includes('/.'),
       'invalid_source',
       'sources.json',
     )
-    paths[source.sourceId] = resolve(
-      input.sourcePaths?.[source.sourceId] ?? join(root, source.repo.split('/')[1]!),
-    )
+    if (!source.ref.startsWith('refs/') && !commitPattern.test(source.ref))
+      source.ref = 'refs/heads/' + source.ref
+    if (source.rawBaseUrl) mirrorBase(source)
+    const path = input.sourcePaths && Object.hasOwn(input.sourcePaths, source.sourceId)
+      ? input.sourcePaths[source.sourceId]
+      : undefined
+    if (offline || path !== undefined) {
+      requireValue(path === undefined || (typeof path === 'string' && path.length), 'invalid_path')
+      paths[source.sourceId] = resolve(path ?? join(root, source.repo.split('/')[1]!))
+    }
     sources.push(source)
   }
   requireValue(sources.length > 0, 'invalid_source', 'sources.json')
@@ -87,12 +103,28 @@ export function isInside(base: string, target: string) {
   const rel = relative(base, target)
   return !isAbsolute(rel) && rel !== '..' && !rel.startsWith('../') && !rel.startsWith('..\\')
 }
-export function environmentOptions(): Options {
-  const path = process.env.HH_MARKET_CONFIG
-  if (!path) return {}
-  const { sourceRoot, sourcePaths, sourceRefs, governanceRepo, governanceRef, registryUrl } =
-    parseJson<Options>(readFileSync(path), 'config.json')
+export function environmentOptions(path = process.env.HH_MARKET_CONFIG): Options {
+  if (path === undefined) return {}
+  requireValue(path.length, 'invalid_config')
+  const input = parseJson<Options | Source[]>(readFileSync(path), 'config.json')
+  if (Array.isArray(input)) return { sources: input }
+  requireValue(input && typeof input === 'object', 'invalid_config')
+  const {
+    sources, offline, sourceRoot, sourcePaths, sourceRefs, governanceRepo, governanceRef, registryUrl,
+  } = input
+  requireValue(sources === undefined || Array.isArray(sources), 'invalid_config')
+  for (const map of [sourcePaths, sourceRefs]) {
+    if (map === undefined) continue
+    requireValue(
+      map && typeof map === 'object' && !Array.isArray(map) &&
+        Object.values(map).every((value) => typeof value === 'string' && value.length),
+      'invalid_config',
+    )
+  }
+  requireValue(offline === undefined || typeof offline === 'boolean', 'invalid_config')
   return {
+    ...(sources !== undefined && { sources }),
+    ...(offline && { offline }),
     ...(sourceRoot && { sourceRoot }),
     ...(sourcePaths && { sourcePaths }),
     ...(sourceRefs && { sourceRefs }),

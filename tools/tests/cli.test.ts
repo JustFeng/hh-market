@@ -18,6 +18,7 @@ function commands(box: ReturnType<typeof sandbox>) {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
     HH_MARKET_HOME: box.home,
+    HH_MARKET_OFFLINE: '1',
     HH_MARKET_GOVERNANCE_REPO: box.governanceRepo,
     HH_MARKET_SOURCES: process.env.HH_MARKET_SOURCES,
     XDG_CONFIG_HOME: join(box.root, 'config'),
@@ -54,6 +55,7 @@ test('CLI serializes separate processes and persists an idempotent receipt', asy
   const { sync } = commands(box)
   const result = await sync('--mode', 'check', '--source', 'ideas')
   assert.equal(result.state, 'passed')
+  assert.equal(result.sources[0].transport, 'local-git')
   assert.equal(result.counts.checked, 2)
   const path = join(box.home, 'public/registry/v1/current.json')
   assert(!existsSync(path))

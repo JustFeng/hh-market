@@ -9,7 +9,8 @@ import {
   MarketError,
   requireValue,
 } from '../model.ts'
-import { GitTree, branchHead } from './git.ts'
+import { openSource, type SourceTree } from './tree.ts'
+import { RemoteReadError } from './remote.ts'
 import { maxTgz, inspectPackage } from '../verify/package.ts'
 import { integrity, parseJson } from '../verify/inputs.ts'
 
@@ -43,11 +44,12 @@ export const tarPath = (lock: ReleaseLock) =>
   '/' + lock.name + '/-/' + lock.name.split('/').at(-1) + '-' + lock.version + '.tgz'
 type Release = { build: ApprovedBuild; bytes: Buffer; raw: Record<string, unknown> }
 
-export async function fixture(tree: GitTree, build: ApprovedBuild): Promise<Release> {
+export async function fixture(tree: SourceTree, build: ApprovedBuild): Promise<Release> {
   let bytes: Buffer
   try {
     bytes = await tree.read(build.file, maxTgz)
-  } catch {
+  } catch (error) {
+    if (error instanceof RemoteReadError) throw error
     throw new MarketError('missing_release', 'release.lock.json', '', true)
   }
   requireValue(
@@ -66,9 +68,7 @@ export async function demoReleases(settings: Settings) {
   for (const build of settings.approvedBuilds) {
     const source = settings.sources.find((src) => src.sourceId === build.sourceId)
     requireValue(source?.adapter === 'git-npm', 'invalid_build')
-    const repo = settings.paths[source.sourceId]!
-    const commit = await branchHead(repo, source.ref)
-    releases.push(await fixture(await GitTree.open(repo, commit, ['releases']), build))
+    releases.push(await fixture(await openSource(settings, source), build))
   }
   return releases
 }

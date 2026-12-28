@@ -3,7 +3,7 @@ import sharp from 'sharp'
 import { zipSync } from 'fflate'
 import { type FileRef, type Entry, type Item, requireValue, MarketError } from '../model.ts'
 import { immutable } from '../files.ts'
-import type { GitTree } from '../sources/git.ts'
+import type { SourceTree } from '../sources/tree.ts'
 import { parseJson, hashJson, sha256, compare } from '../verify/inputs.ts'
 import { petGrids, petManifestSchema, petAssetsMaxBytes } from '../verify/harness/pet.ts'
 import { validatePetAtlas } from '../verify/harness/pet-media.ts'
@@ -53,7 +53,7 @@ async function verifyImage(path: string, bytes: Buffer) {
   }
 }
 
-export async function preview(tree: GitTree, dir: string, entry: Entry, stage: string) {
+export async function preview(tree: SourceTree, dir: string, entry: Entry, stage: string) {
   if (!entry.preview) return
   const path = dir + '/' + entry.preview.file
   const bytes = await tree.read(path, petAssetsMaxBytes)
@@ -62,7 +62,7 @@ export async function preview(tree: GitTree, dir: string, entry: Entry, stage: s
 }
 
 async function bundle(
-  tree: GitTree,
+  tree: SourceTree,
   base: string,
   manifestFile: string,
   metadata: Buffer,
@@ -107,7 +107,7 @@ async function bundle(
 }
 
 export async function pet(
-  tree: GitTree,
+  tree: SourceTree,
   dir: string,
   entry: Entry,
   stage: string,
@@ -168,7 +168,7 @@ export async function pet(
 }
 
 export async function theme(
-  tree: GitTree,
+  tree: SourceTree,
   dir: string,
   entry: Entry,
   stage: string,

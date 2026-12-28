@@ -5,6 +5,7 @@ import { validationKey, type Scan } from '../sources/collect.ts'
 export type Ledger = {
   commits: Record<string, string>
   validation: Record<string, string>
+  itemHashes?: Record<string, Record<string, string>>
   fingerprints: Record<string, string>
   owners: Record<string, string>
   blocked: Record<string, string>
@@ -85,8 +86,10 @@ export function merge(previous: Snapshot, scans: Scan[], original: Ledger, expir
       ledger.blocked[id] = previous.records.get(id)?.item.version ?? ledger.blocked[id] ?? ''
     }
     if (!scan.complete) continue
-    ledger.commits[scan.source.sourceId] = scan.commit!
-    ledger.validation[scan.source.sourceId] = validationKey(scan.source)
+    ledger.commits[scan.source.sourceId] = scan.report.commit!
+    ledger.validation[scan.source.sourceId] = validationKey(scan)
+    ledger.itemHashes ??= {}
+    ledger.itemHashes[scan.source.sourceId] = scan.itemHashes
     for (const item of scan.items) {
       const { id, version } = item
       const key = id + '@' + version

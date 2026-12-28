@@ -1,6 +1,7 @@
 import {
   type Settings,
   type Source,
+  type SourceReport,
   type Snapshot,
   type Issue,
   type Item,
@@ -9,12 +10,15 @@ import {
 } from '../model.ts'
 import { policy } from '../config.ts'
 import { compare, filePattern, slugPattern, hashJson, parseJson } from '../verify/inputs.ts'
-import { normalize } from '../adapters/index.ts'
-import { branchHead, GitTree } from './git.ts'
+import { itemSource, normalize } from '../adapters/index.ts'
+import type { Ledger } from '../index/merge.ts'
+import { openSource, sourceReport } from './tree.ts'
+import { RemoteReadError } from './remote.ts'
 
 export type Scan = {
   source: Source
-  commit?: string
+  report: SourceReport
+  itemHashes: Record<string, string>
   complete: boolean
   checked: number
   issues: Issue[]
@@ -33,18 +37,20 @@ export function issue(error: unknown, fallback = 'sync_failed'): Issue {
 }
 
 // Bump this version when validation changes independently of the policy.
-export const validationKey = (source: Source) => hashJson({ validator: 1, policy, source })
+export const validationKey = (scan: Scan) =>
+  hashJson({ validator: 2, policy, source: scan.source, transport: scan.report.transport })
 
 async function collectSource(
   settings: Settings,
   source: Source,
   previous: Snapshot,
   stage: string,
-  lastCommit?: string,
-  lastValidation?: string,
+  ledger: Ledger,
 ) {
   const scan: Scan = {
     source,
+    report: sourceReport(settings, source),
+    itemHashes: {},
     complete: false,
     checked: 0,
     items: [],
@@ -54,20 +60,10 @@ async function collectSource(
     rejectedVersions: new Map(),
   }
   try {
-    const repo = settings.paths[source.sourceId]!
-    const commit = await branchHead(repo, source.ref)
-    scan.commit = commit
-    const tree = await GitTree.open(
-      repo,
-      commit,
-      source.adapter === 'git-npm' ? [source.root, 'releases'] : [source.root],
-    )
-    requireValue(!tree.files.has(source.root), 'invalid_tree', 'source.json')
-    if (lastCommit) {
-      if (source.ref.startsWith('refs/tags/'))
-        requireValue(commit === lastCommit, 'tag_moved', 'source.json')
-      requireValue(await tree.descendsFrom(lastCommit), 'source_rewind', 'source.json')
-    }
+    const { sourceId } = source
+    const lastCommit = Object.hasOwn(ledger.commits, sourceId) ? ledger.commits[sourceId] : undefined
+    const tree = await openSource(settings, source, scan.report, lastCommit)
+    const validated = ledger.validation[sourceId] === validationKey(scan)
     const slugs = new Set(tree.paths(source.root).map((p) => p.split('/')[0]!))
     requireValue(slugs.size <= 10000, 'source_too_large', 'source.json')
     for (const slug of [...slugs].sort(compare)) {
@@ -79,19 +75,27 @@ async function collectSource(
       const id = [source.kind, source.sourceId, slug].join('/')
       const prior = previous.records.get(id)
       // The previous signed snapshot has just been reverified, including all object bytes.
-      // The registry can change independently of Git, so always recheck npm releases.
+      // Independent registries can change even when every source byte is unchanged.
+      const hash = tree.itemDigest?.(slug)
+      if (hash) scan.itemHashes[slug] = hash
+      const unchanged = hash
+        ? hash === ledger.itemHashes?.[sourceId]?.[slug] && prior?.item.source.commit === lastCommit
+        : prior?.item.source.commit === tree.commit
       if (
-        source.kind !== 'plugin' &&
+        validated && unchanged &&
         prior?.availability === 'ready' &&
-        prior.item.source.commit === commit &&
-        lastValidation === validationKey(source)
+        (source.kind !== 'plugin' || (hash && !settings.registryUrl))
       ) {
-        scan.items.push(prior.item)
+        scan.items.push({
+          ...prior.item,
+          source: itemSource(source, tree.commit, prior.item.source.path),
+        })
         continue
       }
       try {
         scan.items.push(await normalize(settings, source, tree, slug, stage, prior?.item))
       } catch (error) {
+        if (error instanceof RemoteReadError) throw error
         const problem = issue(error, 'invalid_entry')
         const dir = source.root + '/' + slug + '/'
         if (!problem.file.startsWith(dir)) problem.file = dir + problem.file
@@ -133,9 +137,8 @@ export async function collect(
   settings: Settings,
   previous: Snapshot,
   stage: string,
-  commits: Record<string, string>,
+  ledger: Ledger,
   sourceId?: string,
-  validation: Record<string, string> = {},
 ) {
   const sources = settings.sources.filter((source) => !sourceId || source.sourceId === sourceId)
   requireValue(sources.length, 'unknown_source', 'sources.json')
@@ -146,16 +149,7 @@ export async function collect(
       ...(await Promise.all(
         sources
           .slice(i, i + limit)
-          .map((source) =>
-            collectSource(
-              settings,
-              source,
-              previous,
-              stage,
-              Object.hasOwn(commits, source.sourceId) ? commits[source.sourceId] : undefined,
-              validation[source.sourceId],
-            ),
-          ),
+          .map((source) => collectSource(settings, source, previous, stage, ledger)),
       )),
     )
   }

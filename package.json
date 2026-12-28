@@ -11,6 +11,7 @@
     "check": "tsc --noEmit && pnpm check:contracts",
     "check:contracts": "node --experimental-strip-types tools/check-contracts.ts",
     "market:sync": "node --experimental-strip-types tools/sync/cli.ts",
+    "market:index": "node --experimental-strip-types tools/sync/source-index.ts",
     "market:history": "node --experimental-strip-types tools/sync/cli.ts --history",
     "market:rollback": "node --experimental-strip-types tools/sync/cli.ts",
     "demo:prepare": "node --experimental-strip-types tools/demo/cli.ts prepare",

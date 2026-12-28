@@ -6,7 +6,8 @@ import {
   requireValue,
   MarketError,
 } from '../model.ts'
-import { GitTree, resolveRef } from '../sources/git.ts'
+import type { SourceTree } from '../sources/tree.ts'
+import { RemoteReadError } from '../sources/remote.ts'
 import { policy } from '../config.ts'
 import { hashJson, parseJson, schema } from '../verify/inputs.ts'
 import { inspectPackage, maxTgz } from '../verify/package.ts'
@@ -15,7 +16,7 @@ import { startRegistry, downloadRelease, fixture } from '../sources/registry.ts'
 export async function plugin(
   settings: Settings,
   source: Source,
-  tree: GitTree,
+  tree: SourceTree,
   dir: string,
   slug: string,
   version: string,
@@ -49,7 +50,7 @@ export async function plugin(
     requireValue(hashJson(pinned) === hashJson(lock), 'approval_mismatch', file, '', true)
   }
   const { codeCommit, codeRepo, tag } = lock
-  let code: GitTree | undefined
+  let code: SourceTree | undefined
   if (codeCommit && codeRepo && tag) {
     requireValue(
       policy.codeRepos[codeRepo] === source.repo && tag === 'v' + version,
@@ -59,27 +60,21 @@ export async function plugin(
       true,
     )
     try {
-      requireValue(
-        (await resolveRef(tree.repo, 'refs/tags/' + tag)) === codeCommit &&
-          (await tree.descendsFrom(codeCommit)),
-        'tag_mismatch',
-        file,
-        '/tag',
-        true,
-      )
-      code = await GitTree.open(tree.repo, codeCommit, ['packages/' + slug])
+      code = await tree.codeAt(slug, tag, codeCommit)
     } catch {
       throw new MarketError('tag_mismatch', file, '/tag', true)
     }
   }
   if (!approved && !settings.registryUrl)
     throw new MarketError('unreviewed_release', file, '', true)
+  if (settings.registryUrl && approved && tree.verifyPackagePaths) await fixture(tree, approved)
   const local = settings.registryUrl
     ? undefined
     : await startRegistry([await fixture(tree, approved!)])
   try {
     const { bytes, tagged, meta } = await downloadRelease(settings.registryUrl ?? local!.url, lock)
     const { data, files, raw } = await inspectPackage(bytes, lock)
+    tree.verifyPackagePaths?.(slug, approved?.file, code ? [...files.keys()] : [])
     if (meta.hhPlugin)
       requireValue(
         hashJson(meta.hhPlugin) === hashJson(raw.hhPlugin),
@@ -99,14 +94,15 @@ export async function plugin(
         let original: Buffer
         try {
           original = await code.read('packages/' + slug + '/' + path, maxTgz)
-        } catch {
+        } catch (error) {
+          if (error instanceof RemoteReadError) throw error
           throw new MarketError('code_mismatch', file, '/codeCommit', true)
         }
         requireValue(original.equals(bytes), 'code_mismatch', file, '/codeCommit', true)
       }
     }
     if (approved && code) {
-      data.codeCommit = code.commit
+      data.codeCommit = approved.codeCommit
       data.evidence = 'reviewed-build'
     }
     return data

@@ -1,5 +1,5 @@
 name: Prepare read-only market inputs
-description: Install the locked toolchain and fetch only the four approved public sources.
+description: Install the locked toolchain and prepare local Git fixtures only for PR tests.
 runs:
   using: composite
   steps:
@@ -17,7 +17,8 @@ runs:
     - name: Install without lifecycle scripts
       shell: bash
       run: pnpm install --frozen-lockfile --ignore-scripts
-    - name: Clone approved source histories without checking out files
+    - name: Prepare local histories for the offline Git tests
+      if: github.event_name == 'pull_request'
       shell: bash
       run: |
         set -euo pipefail

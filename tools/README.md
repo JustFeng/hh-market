@@ -5,9 +5,7 @@ Use Node.js 22.23.2, pnpm 10.32.1, Git, OpenSSL and a user-owned state directory
 ## Prepare a clean checkout
 
 ```sh
-for repo in hh-market hh-market-ideas hh-market-pets hh-market-themes hh-market-plugins; do
-  git clone "https://github.com/JustFeng/$repo.git"
-done
+git clone https://github.com/JustFeng/hh-market.git
 cd hh-market
 pnpm install --frozen-lockfile
 pnpm demo:prepare
@@ -29,7 +27,7 @@ git init --bare "$HH_MARKET_GOVERNANCE_REPO"
 git -C "$HH_MARKET_GOVERNANCE_REPO" fetch "$PWD" refs/remotes/origin/governance:refs/heads/governance
 ```
 
-Use the same environment for prepare, token initialization, sync, start and stop. The default state root is `~/.hh-market/demo`. Set `HH_MARKET_SOURCES` to a directory containing the four named clones if they are not siblings of the platform. Keep existing state and private directories owner-only. To remove a disposable demo, stop it first and remove only its dedicated state directory. No system certificate store or daily client configuration is modified.
+Use the same environment for prepare, token initialization, sync, start and stop. The default state root is `~/.hh-market/demo`. By default sync reads public GitHub indexes over HTTPS. See [source configuration](../deploy/DEPLOYMENT.md#sources) for repository selection, mirrors and index maintenance. Keep existing state and private directories owner-only. To remove a disposable demo, stop it first and remove only its dedicated state directory. No system certificate store or daily client configuration is modified.
 
 ## Browse and switch modes
 
@@ -58,9 +56,23 @@ pnpm market:rollback --revision "$REVISION"
 
 Check and publish accept an optional `--idempotency-key`. A command exits with 0 for a passing run, 2 for a partial result and 1 on failure. Read the reported issue codes, relative files and JSON Pointers. Only the local `public/registry/v1/` directory is served as the trusted registry. Keys, journals, private reports and credentials stay outside it. A single-source run keeps the other active categories. Rollback takes a full revision from the history list and reapplies current governance.
 
-For fixed inputs, set `HH_MARKET_CONFIG` to a trusted JSON file outside the checkout. It can contain a `sourceRoot` path, `sourcePaths` and `sourceRefs` maps keyed by source ID, a `governanceRepo` path and a loopback `registryUrl` for isolated registry testing. The optional `sourceRefs` values are exact Git commits or full refs. Without overrides each run resolves the configured refs to immutable commits. The [fixture pins](../contracts/v1/fixtures/commits.json) are an example of fixed source identities. The live demo uses a separate signing root.
+For fixed inputs, set `HH_MARKET_CONFIG` or pass `--config` to the sync CLI. Supply a source array or an object with optional `sources`, `offline`, a `sourceRoot` path, `sourcePaths` and `sourceRefs` maps keyed by source ID, a `governanceRepo` path and a loopback `registryUrl` for isolated registry testing. The optional `sourceRefs` values are exact Git commits, full refs or short branch names. Explicit `sourcePaths` select local Git per source. `--offline` or `HH_MARKET_OFFLINE=1` selects local Git for all sources under `sourceRoot` or `HH_MARKET_SOURCES`. Without overrides each run resolves the configured refs to immutable commits. The [fixture pins](../contracts/v1/fixtures/commits.json) are an example of fixed source identities. The live demo uses a separate signing root.
 
 For optional native integration, build the isolated client using its own documented platform prerequisites and `pnpm exec node apps/desktop/market/demo.mjs build` in the dedicated client checkout. Add `client` with an absolute `launcher` path to that checkout's `apps/desktop/market/demo.mjs` and its full `commit` in the external configuration. The launcher checks the checkout and script, passes the generated client trust file and waits for healthy registration. Without this explicit configuration the market starts without launching any native application. The trust file uses `registryRoot`, `registryId`, `keyId`, `publicKeyFile`, `minimumSequence`, `npmRegistry` and `certificate`.
+
+## Offline tests
+
+The Git regression tests need histories and plugin tags. Use existing sibling checkouts or set `HH_MARKET_SOURCES` to their parent. To prepare fixtures once on a connected development machine, run the following from the platform root.
+
+```sh
+export HH_MARKET_SOURCES="$(mktemp -d)"
+for name in hh-market-ideas hh-market-pets hh-market-themes hh-market-plugins; do
+  git clone --no-checkout "https://github.com/JustFeng/$name.git" "$HH_MARKET_SOURCES/$name"
+done
+pnpm test
+```
+
+The tests explicitly select local repositories or isolated loopback servers. Scheduled sync and deployment do not need these fixtures.
 
 ## Read-only automation
 

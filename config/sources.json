@@ -4,6 +4,7 @@
     "kind": "idea",
     "repo": "JustFeng/hh-market-ideas",
     "ref": "refs/heads/main",
+    "indexPath": "index.json",
     "root": "items",
     "adapter": "git-idea"
   },
@@ -12,6 +13,7 @@
     "kind": "pet",
     "repo": "JustFeng/hh-market-pets",
     "ref": "refs/heads/main",
+    "indexPath": "index.json",
     "root": "items",
     "adapter": "git-pet"
   },
@@ -20,6 +22,7 @@
     "kind": "theme",
     "repo": "JustFeng/hh-market-themes",
     "ref": "refs/heads/main",
+    "indexPath": "index.json",
     "root": "items",
     "adapter": "git-theme"
   },
@@ -28,6 +31,7 @@
     "kind": "plugin",
     "repo": "JustFeng/hh-market-plugins",
     "ref": "refs/heads/main",
+    "indexPath": "index.json",
     "root": "items",
     "adapter": "git-npm"
   }

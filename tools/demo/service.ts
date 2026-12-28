@@ -115,6 +115,7 @@ export async function startService(initial: Layout) {
         },
         catalog: core.catalog,
         governanceRepo: settings.governanceRepo,
+        sourceIds: settings.sources.map((source) => source.sourceId),
         reportingOrigins: origins,
       })
       adminUrl = server.origin + '/admin/login/'

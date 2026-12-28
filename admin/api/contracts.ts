@@ -26,6 +26,7 @@ export type Run = {
   commit?: string
   revision?: string
   governanceCommit?: string
+  sources?: import('../../core/model.ts').SourceReport[]
   counts: Record<'checked' | 'ready' | 'viewOnly' | 'hidden' | 'withdrawn' | 'rejected', number>
   issues: { id?: string; file: string; pointer: string; code: string }[]
 }

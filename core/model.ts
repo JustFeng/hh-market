@@ -7,6 +7,8 @@ export type Source = {
   kind: Kind
   repo: string
   ref: string
+  indexPath?: string
+  rawBaseUrl?: string
   root: string
   adapter: 'git-idea' | 'git-pet' | 'git-theme' | 'git-npm'
 }
@@ -112,6 +114,13 @@ export type Counts = {
   withdrawn: number
   rejected: number
 }
+export type SourceReport = Pick<Source, 'sourceId' | 'repo' | 'ref'> & {
+  transport: 'remote-index' | 'local-git'
+  commit?: string
+  indexUrl?: string
+  indexSha256?: string
+  commitSource?: 'index-digest'
+}
 export type Run = {
   runId: string
   state: 'queued' | 'running' | 'passed' | 'partial' | 'failed'
@@ -119,6 +128,7 @@ export type Run = {
   commit?: string
   revision?: string
   governanceCommit?: string
+  sources?: SourceReport[]
   counts: Counts
   issues: Issue[]
 }
@@ -127,6 +137,7 @@ export type ListOptions = { sourceId?: string; cursor?: string; limit?: number }
 export type RunPage = { items: Run[]; nextCursor: string | null }
 export type Options = {
   home?: string
+  offline?: boolean
   sourceRoot?: string
   sourcePaths?: Record<string, string>
   sources?: Source[]

@@ -1,15 +1,26 @@
 import { type Entry, type Item, type Settings, type Source, requireValue } from '../model.ts'
 import { policy } from '../config.ts'
-import { type GitTree } from '../sources/git.ts'
+import { type SourceTree } from '../sources/tree.ts'
 import { parseJson, schema } from '../verify/inputs.ts'
 import { idea } from './idea.ts'
 import { pet, theme, preview } from './media.ts'
 import { plugin } from './plugin.ts'
 
+export function itemSource(source: Source, commit: string, path: string) {
+  return {
+    sourceId: source.sourceId,
+    commit,
+    path,
+    ...(!source.rawBaseUrl && {
+      publicUrl: 'https://github.com/' + source.repo + '/blob/' + commit + '/' + path,
+    }),
+  }
+}
+
 export async function normalize(
   settings: Settings,
   source: Source,
-  tree: GitTree,
+  tree: SourceTree,
   slug: string,
   stage: string,
   prior?: Item,
@@ -48,12 +59,7 @@ export async function normalize(
   const base = {
     ...fields,
     id: source.kind + '/' + source.sourceId + '/' + slug,
-    source: {
-      sourceId: source.sourceId,
-      commit: tree.commit,
-      path,
-      publicUrl: 'https://github.com/' + source.repo + '/blob/' + tree.commit + '/' + path,
-    },
+    source: itemSource(source, tree.commit, path),
     updatedAt: await tree.changedAt(dir),
     ...(display && { preview: display }),
   }
