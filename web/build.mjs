@@ -1,6 +1,7 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { catalogHandler } from './catalog-api.mjs'
 import { inputs, readSnapshot } from './snapshot.mjs'
 import { hrefFor, parseRoute, routesFor } from './portal/routes.js'
 
@@ -51,7 +52,7 @@ export function build({ env = process.env, config, trust, out = join(web, 'dist'
     writeFileSync(file, bytes)
   }
   try {
-    const { ids, ...publication } = readSnapshot(trust ?? inputs(env), site.enabled, emit)
+    const { ids, cards, ...publication } = readSnapshot(trust ?? inputs(env), site.enabled, emit)
     Object.assign(site, publication)
     const targets = [
       {}, ...site.enabled.map(kind => ({ kind })),
@@ -100,7 +101,7 @@ export function build({ env = process.env, config, trust, out = join(web, 'dist'
     }
     writeFileSync(join(staging, marker), JSON.stringify({ sequence: site.sequence, hash: site.pointerHash }))
     renameSync(staging, destination)
-    return { out: destination, site, pages }
+    return { out: destination, site, pages, catalog: catalogHandler(cards, site) }
   } finally {
     rmSync(staging, { force: true, recursive: true })
   }

@@ -1,6 +1,5 @@
 import { type ApprovedBuild, MarketError, requireValue, type Source, type SourceReport } from '../model.ts'
 import { commitPattern, hashJson, sha256 } from '../verify/inputs.ts'
-import { githubRefs } from './git.ts'
 import { type IndexedFile, maxIndexBytes, mirrorBase, parseIndex, type SourceIndex } from './source-index.ts'
 import type { SourceTree } from './tree.ts'
 
@@ -75,22 +74,24 @@ export class RemoteIndexTree implements SourceTree {
     }
   }
 
-  static async open(source: Source, builds: ApprovedBuild[], report: SourceReport) {
+  static async open(
+    source: Source,
+    builds: ApprovedBuild[],
+    report: SourceReport,
+    refs?: Map<string, string>,
+  ) {
     const pin = commitPattern.test(source.ref) ? source.ref : undefined
     let base: string
-    let refs: Map<string, string> | undefined
     if (source.rawBaseUrl) {
       base = mirrorBase(source)
     } else {
-      refs = await githubRefs(source.repo, [
-        ...(pin ? [] : [source.ref]),
-        ...builds.map((b) => 'refs/tags/' + b.tag),
-      ])
+      requireValue(refs, 'invalid_ref', 'source.json')
       const head = pin ?? refs.get(source.ref)
       requireValue(head, 'invalid_ref', 'source.json')
       report.commit = head
       base = 'https://raw.githubusercontent.com/' + source.repo + '/' + head + '/'
     }
+    if (source.directory) base += source.directory + '/'
     const path = source.indexPath ?? 'index.json'
     report.indexUrl = base + path
     const bytes = await download(report.indexUrl, path, maxIndexBytes)

@@ -92,6 +92,9 @@ main summary code { float: right; font-size: .875rem; color: var(--soft); }
 main details p { font-size: .875rem; }
 .counts { flex-wrap: wrap; margin: 18px 0 8px; }
 #more { margin-top: 20px; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 20px; }
+.pagination label { display: flex; align-items: center; }
+.pagination button:disabled { cursor: default; }
 main dialog {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -121,6 +124,9 @@ main :is(td,th):nth-child(n+4) { text-align: right; }
   main nav a { flex: 1; display: grid; align-items: center; text-align: center; }
   .tools { gap: 10px; }
   .tools label { flex: 1 1 130px; }
+  .pagination { gap: 8px; }
+  .pagination label { width: 100%; justify-content: center; }
+  .pagination span { max-width: 40%; text-align: center; }
   .tools select { min-width: 0; }
   main summary code { float: none; display: block; margin-top: 6px; font-size: .8rem; }
   main thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }

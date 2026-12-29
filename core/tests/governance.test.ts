@@ -54,7 +54,7 @@ test('rollback selects a prior healthy revision with a higher sequence and only 
   const repo = box.source('ideas')
   const engine = box.engine({ sources: [ideas] })
   const first = await sync(engine)
-  const file = join(repo, 'items/weekly-report/market.json')
+  const file = join(repo, 'ideas/items/weekly-report/market.json')
   const entry = read(file)
   entry.copy.en.title = 'Revised report'
   put(file, entry)

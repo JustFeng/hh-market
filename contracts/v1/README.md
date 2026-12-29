@@ -22,6 +22,8 @@ Validate field relationships after schema validation. Require the entry slug, di
 
 The published plugin example models a reviewed demo build. Its source tag fixes the actual code commit separately from the catalog commit. A fixture label cannot grant trust to a future package. Require independent build approval, permission review and integrity verification at the installation boundary. Never execute source modules as part of sync.
 
+The four default source configurations share a repository and resolved commit. An optional `directory` scopes `indexPath`, `root`, package files and releases within the repository. Omitting it keeps repository-relative paths. The signed item path always includes the full path from the Git root. Historical signed fixtures retain their original commits and URLs.
+
 ## Signed registry and canonical bytes
 
 The [fixture registry](fixtures/registry/v1/) is a complete offline test tree. Start with [vectors.json](fixtures/vectors.json) and its fixed UTC clock, minimum sequence per case and pinned [Ed25519 SPKI public key](fixtures/demo-public.pem). This key has no deployment authority. No signing key is distributed. A live publisher must generate a separate key pair.
@@ -33,6 +35,12 @@ The [fixture registry](fixtures/registry/v1/) is a complete offline test tree. S
 5. Resolve `objects/{sha256}.{ext}` relative to the registry root. Check length, media type, extension and SHA-256 against the referenced bytes. The normalized asset content digest comes from the pinned hi harness SDK and identifies imported content independently of ZIP compression. The npm SHA-512 SRI applies to the exact compressed package bytes.
 
 The baseline fixture has all six entries at sequence 42. The governed snapshot hides the reading draft, withdraws the clock and makes the illustrated theme view-only. Sequence 44 preserves those restrictions. Bad signatures, a wrong signing key, expiry, rollback, a bad manifest digest and a mismatched version have separate expectations. Use these fixtures with the test clock even after the example pointer expires.
+
+## Portal browsing and import
+
+The web catalog query `GET /api/v1/catalog?kind=theme&page=1&pageSize=12` returns `{items,page,pageSize,total}` after applying filters. It includes pets on sites that publish them. The authenticated Admin `/api/v1/items` accepts numbered pages in addition to the existing cursor mode. Neither query modifies the signed index format or grants installation authority.
+
+The web action sends `hiharness://market/import?kind=idea&id=idea%2Fideas%2Freading-notes&source=https%3A%2F%2Fmarket.example.org%2Fregistry%2Fv1%2Fcurrent.json`. The three values are the singular kind, full v1 ID and the same-origin catalog pointer. The receiving client determines registry trust and asks for confirmation. The legacy `/open` preview contract below remains available on details.
 
 ## Discovery in the app
 
@@ -54,7 +62,7 @@ The authenticated `GET /api/v1/stats/summary` returns `{items,nextCursor}`. Each
 
 ## Consumer boundaries
 
-- The only link payload is `{v:1,registry,kind,source,slug,version}`. Reject unrecognized authority, path, keys, duplicates, invalid UTF-8 or percent encoding and input over 2048 bytes. Decode once. Registry and version checks use trusted configuration and the current snapshot. An accepted link opens a preview. Each write requires a fresh resolution and explicit confirmation.
+- The legacy `/open` link payload is `{v:1,registry,kind,source,slug,version}`. Reject unrecognized authority, path, keys, duplicates, invalid UTF-8 or percent encoding and input over 2048 bytes. Decode once. Registry and version checks use trusted configuration and the current snapshot. An accepted link opens a preview. Each write requires a fresh resolution and explicit confirmation.
 - The [bridge](bridge.openapi.json) paths are relative to `/v1/market`. Use the existing authenticated identity and SDK. Match the previous revision and detail digest on archive reads and installs. For plugins pass `installationId: null` for a new installation or the current UUID for replacement. A 409 requires another preview. An absent bridge falls back to manual actions.
 - The [admin API](admin.openapi.json) paths are relative to `/api/v1`. Login and anonymous event reporting are the only operations that omit the session check. A 202 response confirms queuing. Show an effective change only after the run, governance commit and active snapshot agree. ETags include their quotes. Submit a nonblank, redacted reason of at most 500 characters. Lower positive pins sort first. Missing approval information has review state `unknown`.
 - The core calls are `enqueueSync({sourceId?,mode,idempotencyKey}) → Promise<{runId}>`, `getRun(runId) → Promise<Run>` and `listRuns({sourceId?,cursor?,limit?}) → Promise<{items:Run[],nextCursor:string|null}>`. Modes are `check` and `publish`. The run counts describe checked records, visible ready and view-only records, hidden records, withdrawals and rejections. Issues carry relative files and RFC 6901 JSON Pointers. Lists default to 30 entries and allow at most 100.

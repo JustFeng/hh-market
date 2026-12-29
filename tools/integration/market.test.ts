@@ -44,6 +44,30 @@ test('one HTTPS service connects the portal, admin session, Git CAS, sync and da
       (await (await read(url, init)).json()) as Record<string, any>
     for (const path of ['/market/', '/zh/market/ideas/'])
       assert.match(await (await read(portal + path)).text(), /<html/)
+    const catalog = portal + '/api/v1/catalog'
+    const all = await json(catalog)
+    assert.equal(all.total, 6)
+    assert.equal(all.pageSize, 12)
+    const ids = new Set<string>()
+    for (let page = 1; page <= 3; page++) {
+      const part = await json(catalog + '?q=i&pageSize=2&page=' + page)
+      assert.equal(part.page, page)
+      assert.equal(part.pageSize, 2)
+      assert.equal(part.total, 6)
+      assert.equal(part.items.length, 2)
+      for (const card of part.items) ids.add(card.id)
+    }
+    assert.equal(ids.size, 6)
+    assert.equal((await json(catalog + '?q=Community')).total, 5)
+    assert.deepEqual((await json(catalog + '?page=4&pageSize=2')).items, [])
+    assert.equal((await json(catalog + '?q=读书笔记')).total, 1)
+    for (const kind of ['plugin', 'theme', 'pet', 'idea']) {
+      const result = await json(catalog + '?kind=' + kind + '&pageSize=1')
+      assert.equal(result.total, ['theme', 'idea'].includes(kind) ? 2 : 1)
+      assert(result.items[0].id.startsWith(kind + '/'))
+    }
+    for (const query of ['page=0', 'page=1.2', 'pageSize=-1', 'pageSize=101', 'kind=unknown'])
+      await read(catalog + '?' + query, {}, 400)
     await read(api + '/items', {}, 401)
     await read(portal + '/api/v1/items', {}, 404)
     const bodyHeaders = { 'Content-Type': 'application/json' }
@@ -107,6 +131,7 @@ test('one HTTPS service connects the portal, admin session, Git CAS, sync and da
             (await json(root + 'pet/index.json')).items.length,
             visibility === 'normal' ? 1 : 0,
           )
+          assert.equal((await json(catalog + '?kind=pet')).total, visibility === 'normal' ? 1 : 0)
           completed = true
           break
         }
@@ -123,6 +148,10 @@ test('one HTTPS service connects the portal, admin session, Git CAS, sync and da
         assert.equal(updated.sites.length, layout === 'split' ? 4 : 1)
         for (const site of updated.sites) {
           const html = await (await read(site.url)).text()
+          const page = await json(site.origin + '/api/v1/catalog?pageSize=1')
+          assert.equal(page.items.length, 1)
+          assert(site.markets.includes(page.items[0].id.split('/')[0]))
+          if (layout === 'split') assert(page.total <= 2)
           assert(html.includes('"mode":"' + mode + '"'))
         }
         assert.equal((await items()).items.length, 6)

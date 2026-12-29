@@ -59,7 +59,7 @@ export async function normalize(
   const base = {
     ...fields,
     id: source.kind + '/' + source.sourceId + '/' + slug,
-    source: itemSource(source, tree.commit, path),
+    source: itemSource(source, tree.commit, source.directory ? source.directory + '/' + path : path),
     updatedAt: await tree.changedAt(dir),
     ...(display && { preview: display }),
   }

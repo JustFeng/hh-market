@@ -48,7 +48,7 @@ test('rejects untrusted headers, duplicate keys, malformed inputs and missing se
     assert.equal((await call('POST', 'sync', input, request)).status, 400)
   }
   for (const route of ['items?cursor=bad', 'items?limit=101', 'items?kind=invalid', 'items?kind=pet&kind=idea',
-    'items?unexpected=1', 'runs?limit=0', 'runs/wrong']) assert.equal((await call(get, route, undefined, auth)).status, 400)
+    'items?unexpected=1', 'items?page=0', 'items?page=1.5', 'items?pageSize=101', 'items?pageSize=0', 'runs?limit=0', 'runs/wrong']) assert.equal((await call(get, route, undefined, auth)).status, 400)
   assert.equal(calls, 0)
   assert.equal(box.git('rev-parse', 'governance'), base)
 })
@@ -92,6 +92,18 @@ test('concurrent CAS, public Git record, restart, replay and stale rejection', a
   const first = (await app.call(get, 'items?kind=idea&limit=1', undefined, auth)).body
   const next = (await app.call(get, 'items?kind=idea&cursor=' + first.nextCursor, undefined, auth)).body
   assert.notEqual(first.items[0].id, next.items[0].id)
+  assert.deepEqual(Object.keys(first).sort(), ['items', 'nextCursor'])
+  const suffix = (await app.call(get, 'items?sourceId=ideas&q=report&page=1', undefined, auth)).body
+  assert.equal(suffix.total, 1)
+  assert.equal(suffix.items[0].id, 'idea/ideas/weekly-report')
+  const second = (await app.call(get, 'items?kind=idea&q=ideas&page=2&pageSize=1', undefined, auth)).body
+  assert.deepEqual(second, { ...next, page: 2, pageSize: 1, total: 2 })
+  for (const [kind, total] of [['plugin', 1], ['theme', 2], ['pet', 1], ['idea', 2]]) {
+    const result = await app.call(get, 'items?kind=' + kind + '&pageSize=1', undefined, auth)
+    assert.equal(result.body.total, total)
+    assert.equal(result.body.items.length, 1)
+    assert.equal(result.body.page, 1)
+  }
   const requestsWithKeys = [randomUUID(), randomUUID()].map(key =>
     ({ ...auth, 'if-match': first.items[0].etag, 'idempotency-key': key }))
   const results = await Promise.all(requestsWithKeys.map(h => app.call(put, path, change, h)))

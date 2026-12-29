@@ -7,6 +7,7 @@ export type Source = {
   kind: Kind
   repo: string
   ref: string
+  directory?: string
   indexPath?: string
   rawBaseUrl?: string
   root: string

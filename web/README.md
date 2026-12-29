@@ -50,9 +50,17 @@ For a hybrid deployment, use a routes file such as the following. On the other s
 
 For live data, set `REGISTRY_ROOT` to a local published `registry/v1` directory. Supply the trusted `REGISTRY_ID`, `REGISTRY_KEY_ID`, `REGISTRY_PUBLIC_KEY` (a path to an Ed25519 public PEM) and `REGISTRY_MIN_SEQUENCE` (the last trusted positive sequence). Keep this trust configuration outside the document root. Build again for each signed publication, including renewals and governance changes. The builder validates signatures, time, sequence, schemas, identity and byte digests in staging before replacing its output. The last build marker prevents a sequence decrease within one output directory. Deploy the successful build as a unit and revalidate HTML and the pointer on each new visit. The browser binds fetches to that build and loads details on demand. An invalid publication cannot replace a working build.
 
-For a service launcher, import the named `build` from `web/build.mjs`. `build({ env: process.env, out })` returns `{ out, site, pages }`. Use a dedicated output directory that does not already exist or was previously created by the portal. Keep the shared manifest and governance files intact on split deployments.
+For a service launcher, import the named `build` from `web/build.mjs`. `build({ env: process.env, out })` returns `{ out, site, pages, catalog }`. Use a dedicated output directory that does not already exist or was previously created by the portal. Keep the shared manifest and governance files intact on split deployments.
 
 Route anonymous `POST /api/v1/stats/events` to the public reporting handler. A click on a download action reports one `download` only after complete byte verification. Previews, clipboard actions and app links have no matching click event in [v1](../contracts/v1/README.md). Reporting omits credentials and referrers and does not retry. The app validates its own installation requests. Browser tests never claim a native launch or installation.
+
+## Search, page and import
+
+The hub and category pages apply bilingual search, filters and sort before slicing the results. Use `?q=Community&page=2&pageSize=2`. Pages start at 1, with 12 cards by default and up to 100 per page. A changed filter, page size or category starts at the first page. The browser keeps the complete verified index for search and renders only the current page.
+
+The demo also exposes `GET /api/v1/catalog`. Use `kind` (idea, pet, theme or plugin), `q`, `tag`, `platform`, `sort`, `locale`, `page` and `pageSize`. It returns `{items,page,pageSize,total}` for the published site, excluding hidden and withdrawn records. An out-of-range page has no items. Invalid page numbers, sizes or unavailable categories return 400. Node hosts can mount the `catalog` request handler returned by `build()` on this route and replace it with each build. A static host needs no API for browsing.
+
+**Import in hi harness** builds `hiharness://market/import` from the signed card's kind, full ID and the site's own `<basePath>registry/v1/current.json` URL. The button shows copy and manual options on click because the browser cannot confirm protocol handling. On a clipboard error, select the displayed URL. Details retain the original `/open` action for older clients. Verify the pointer and review the current item in the receiving app before applying changes.
 
 ## Reuse the shell
 

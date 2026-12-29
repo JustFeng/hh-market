@@ -4,17 +4,17 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { sandbox, sample, read, put } from '../../core/tests/fixtures.ts'
+import { sandbox, sample, put } from '../../core/tests/fixtures.ts'
 import { project } from '../../core/verify/inputs.ts'
 
 test('dispatches accept only a configured repository, identity and ref and remain read-only', async (t) => {
   const box = sandbox(t)
   const path = join(box.root, 'event.json')
-  const repo = 'JustFeng/hh-market-ideas'
+  const repo = 'JustFeng/hh-market-catalog'
   const payload = {
     repo,
     ref: 'refs/heads/main',
-    repositoryId: read(join(project, 'config/events.json'))[repo],
+    repositoryId: 12345,
   }
   function dispatch(input: unknown) {
     put(path, { action: 'market-source', client_payload: input })
@@ -25,6 +25,7 @@ test('dispatches accept only a configured repository, identity and ref and remai
         timeout: 30000,
         env: {
           PATH: process.env.PATH,
+          HH_MARKET_CATALOG_ID: '12345',
           GITHUB_RUN_ID: '123',
           GITHUB_EVENT_PATH: path,
           HH_MARKET_HOME: box.home,
@@ -38,8 +39,10 @@ test('dispatches accept only a configured repository, identity and ref and remai
   assert(sample.sources.find((s) => s.repo === repo))
   const first = JSON.parse((await dispatch(payload)).stdout)
   assert.equal(first.state, 'passed')
-  assert.equal(first.sourceId, 'ideas')
-  assert.equal(first.counts.checked, 2)
+  assert.equal(first.sourceId, undefined)
+  assert.equal(first.counts.checked, 6)
+  assert.deepEqual(first.sources.map((s: { sourceId: string }) => s.sourceId).sort(),
+    ['ideas', 'pets', 'plugins', 'themes'])
   assert.equal(JSON.parse((await dispatch(payload)).stdout).runId, first.runId)
   for (const extra of [
     { ref: 'refs/heads/other' },

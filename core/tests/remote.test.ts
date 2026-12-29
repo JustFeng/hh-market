@@ -9,8 +9,10 @@ import { readSnapshot, readTrust, verifyPointer } from '../index.ts'
 import { jsonBytes, project, sha256 } from '../verify/inputs.ts'
 import { parseIndex, type SourceIndex } from '../sources/source-index.ts'
 import { closeServer } from '../sources/registry.ts'
-import { ideas, pointer, read, sample, sandbox, sync } from './fixtures.ts'
+import { git, ideas as configuredIdeas, pointer, read, sample, sandbox, sync } from './fixtures.ts'
 
+// Legacy v1 sources can still use repository-relative indexes without a directory.
+const { directory: _directory, ...ideas } = configuredIdeas
 const catalog = 'catalog/items.json'
 const weekly = 'items/weekly-report/market.json'
 const updatedAt = '2026-01-02T00:00:00Z'
@@ -129,6 +131,8 @@ test('source configuration and index reject unsafe paths, credentials and excess
   ]) assert.throws(() => settings({ sources: [{ ...ideas, rawBaseUrl }] }), /invalid_source/)
   assert.doesNotThrow(() => settings({ sources: [{ ...ideas, rawBaseUrl: 'http://[::1]:8080/' }] }))
   assert.throws(() => settings({ sources: [{ ...ideas, indexPath: '../index.json' }] }))
+  assert.throws(() => settings({ sources: [{ ...ideas, directory: '../themes' }] }))
+  assert.doesNotThrow(() => settings({ sources: [{ ...ideas, directory: 'source/ideas.v1' }] }))
   const item = { slug: entry.slug, updatedAt, files: [file(weekly, jsonBytes(entry))] }
   const parse = (items: unknown[]) => parseIndex(jsonBytes({ schemaVersion: 1, items }), ideas)
   for (const path of [
@@ -146,11 +150,42 @@ test('source configuration and index reject unsafe paths, credentials and excess
   assert.throws(() => parseIndex(Buffer.alloc(2 * 1024 * 1024 + 1), ideas), /index_too_large/)
 })
 
+test('one catalog mirror supplies all four directory indexes at a shared pin', async t => {
+  const box = sandbox(t)
+  const repo = box.source('ideas')
+  const pin = git(repo, 'rev-parse', 'main')
+  const { source, responses, calls } = await mirror(t)
+  const sources = sample.sources.map(s => ({
+    ...s, rawBaseUrl: source.rawBaseUrl, ref: pin,
+  }))
+  for (const s of sources) {
+    const base = '/raw/' + pin + '/' + s.directory + '/'
+    const dir = join(repo, s.directory!)
+    const index = read(join(dir, 'index.json'))
+    responses.set(base + 'index.json', jsonBytes(index))
+    for (const item of index.items) for (const file of item.files)
+      responses.set(base + file.path, readFileSync(join(dir, file.path)))
+  }
+  const engine = box.engine({ sources, offline: false, sourcePaths: {} })
+  const run = await sync(engine)
+  assert.equal(run.state, 'passed')
+  assert.equal(run.counts.ready, 6)
+  assert.deepEqual(new Set(run.sources?.map(s => s.commit)), new Set([pin]))
+  assert.deepEqual(calls.sort(), [...responses.keys()].sort())
+  const active = pointer(engine)
+  verifyPointer(active, await readTrust(engine.config))
+  const { records } = await readSnapshot(engine.config.registry, active)
+  for (const { item } of records.values()) {
+    assert.equal(item.source.commit, pin)
+    assert.equal(item.source.path, item.source.sourceId + '/items/' + item.slug + '/market.json')
+  }
+})
+
 test('a static plugin mirror must match the approved archive and its inspected members', async (t) => {
   const box = sandbox(t)
-  const repo = box.source('plugins')
+  const repo = join(box.source('plugins'), 'plugins')
   const { source, responses, calls } = await mirror(t)
-  const plugin = sample.sources.find((s) => s.kind === 'plugin')!
+  const { directory, ...plugin } = sample.sources.find((s) => s.kind === 'plugin')!
   const engine = box.engine({
     sources: [{ ...plugin, rawBaseUrl: source.rawBaseUrl }],
     offline: false, sourcePaths: {},

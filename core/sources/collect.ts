@@ -12,7 +12,7 @@ import { policy } from '../config.ts'
 import { compare, filePattern, slugPattern, hashJson, parseJson } from '../verify/inputs.ts'
 import { itemSource, normalize } from '../adapters/index.ts'
 import type { Ledger } from '../index/merge.ts'
-import { openSource, sourceReport } from './tree.ts'
+import { openSource, sourceReport, sourcePins } from './tree.ts'
 import { RemoteReadError } from './remote.ts'
 
 export type Scan = {
@@ -46,6 +46,7 @@ async function collectSource(
   previous: Snapshot,
   stage: string,
   ledger: Ledger,
+  pins: ReturnType<typeof sourcePins>,
 ) {
   const scan: Scan = {
     source,
@@ -62,7 +63,7 @@ async function collectSource(
   try {
     const { sourceId } = source
     const lastCommit = Object.hasOwn(ledger.commits, sourceId) ? ledger.commits[sourceId] : undefined
-    const tree = await openSource(settings, source, scan.report, lastCommit)
+    const tree = await openSource(settings, source, scan.report, lastCommit, pins)
     const validated = ledger.validation[sourceId] === validationKey(scan)
     const slugs = new Set(tree.paths(source.root).map((p) => p.split('/')[0]!))
     requireValue(slugs.size <= 10000, 'source_too_large', 'source.json')
@@ -143,13 +144,14 @@ export async function collect(
   const sources = settings.sources.filter((source) => !sourceId || source.sourceId === sourceId)
   requireValue(sources.length, 'unknown_source', 'sources.json')
   const scans: Scan[] = []
+  const pins = sourcePins(settings, sources)
   const limit = Math.min(4, policy.maxConcurrentSources)
   for (let i = 0; i < sources.length; i += limit) {
     scans.push(
       ...(await Promise.all(
         sources
           .slice(i, i + limit)
-          .map((source) => collectSource(settings, source, previous, stage, ledger)),
+          .map((source) => collectSource(settings, source, previous, stage, ledger, pins)),
       )),
     )
   }

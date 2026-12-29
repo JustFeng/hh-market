@@ -1,32 +1,8 @@
-import { en, zh } from '../locales/market.js'
+import { compatible, defaultPageSize, pageNumber } from './catalog.js'
+import { importAction } from './import.js'
 import { el, image, button, icon } from './dom.js'
 import { introduction, marketNav, mascot } from './masthead.js'
 import { ideaText, petPreview, themePreview } from './preview.js'
-
-export function compatible(os, platform) {
-  if (!platform || !os?.length) return true
-  if (os.includes('!' + platform)) return false
-  return !os.some(value => !value.startsWith('!')) || os.includes(platform)
-}
-
-export function filterCards(cards, params, locale, platforms) {
-  const term = params.get('q')?.trim().toLowerCase()
-  const sort = params.get('sort')
-  const tag = params.get('tag')
-  const collator = new Intl.Collator(locale)
-  return cards.filter(card => {
-    if (tag && !card.tags.includes(tag)) return false
-    if (!compatible(platforms[card.id], params.get('platform'))) return false
-    return !term || [
-      card.author, ...card.tags.flatMap(key => [key, en[key], zh[key]]),
-      ...Object.values(card.copy).flatMap(copy => [copy.title, copy.summary]),
-    ].some(value => value?.toLowerCase().includes(term))
-  }).sort((a, b) => {
-    if (sort === 'name') return collator.compare(a.copy[locale].title, b.copy[locale].title)
-    if (sort === 'recent') return Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
-    return (a.pin ?? Infinity) - (b.pin ?? Infinity) || 0
-  })
-}
 
 const platforms = [['darwin', 'macOS'], ['win32', 'Windows'], ['linux', 'Linux']]
 
@@ -130,7 +106,7 @@ function cardLink(card, ctx, preview) {
   const copy = card.copy[locale]
   const link = el('a', { class: 'card', href: href(kind, card.id), 'data-focus': card.id,
     'data-route': true, 'data-category': kind })
-  const entry = preview && kind === 'idea' ? el('article', { class: 'idea-entry' }, link) : link
+  const entry = preview && kind === 'idea' ? el('div', { class: 'idea-entry' }, link) : link
   const visual = preview?.(card, link, entry)
   const stage = kind === 'pet' || kind === 'theme'
   const badge = card.availability === 'view-only' && el('span', { class: 'badge' }, t.viewOnly)
@@ -143,13 +119,13 @@ function cardLink(card, ctx, preview) {
     el('div', { class: 'card-title' }, el('h2', {}, copy.title), preview && badge,
       preview && kind !== 'idea' && icon('arrow')),
     el('p', {}, copy.summary), !stage && visual, byline].filter(Boolean))
-  return { entry, link }
+  return el('article', { class: 'market-entry', 'data-category': kind }, entry,
+    importAction(kind, card, ctx, card.availability !== 'ready'))
 }
 
-export function listView(cards, ctx) {
+export function listView(catalog, ctx) {
   const { site, t, kind, locale, signal, refreshLinks } = ctx
   const hub = site.mode === 'hub'
-  const preview = hub ? null : previews(ctx)
   const params = new URLSearchParams(location.search)
   const search = el('input', { type: 'search', name: 'q', placeholder: t.search,
     'aria-label': t.search, value: params.get('q') ?? '' })
@@ -159,7 +135,7 @@ export function listView(cards, ctx) {
     if (values.some(([key]) => key === params.get(name))) field.value = params.get(name)
     return field
   }
-  const tags = new Set(cards.flatMap(card => card.tags))
+  const tags = new Set(catalog.tags)
   if (params.get('tag')) tags.add(params.get('tag'))
   const tag = select('tag', t.tags, [['', t.tags], ...[...tags].map(key => [key, Object.hasOwn(t, key) ? t[key] : key])])
   const sort = select('sort', t.sort, [['featured', t.featured], ['recent', t.recent], ['name', t.name]])
@@ -176,30 +152,65 @@ export function listView(cards, ctx) {
       update()
       search.focus()
     }))
-  const rendered = new Map()
+  const size = pageNumber(params.get('pageSize'), defaultPageSize, 100)
+  const sizes = [...new Set([1, 6, defaultPageSize, 24, 48, 100, size])].sort((a, b) => a - b)
+  const pageSize = select('pageSize', t.pageSize, sizes.map(n => [String(n), String(n)]))
+  pageSize.value = String(size)
+  const previous = button(t.previous, () => turn(-1))
+  const next = button(t.next, () => turn(1))
+  const progress = el('span', { role: 'status' })
+  const pager = el('div', { class: 'pagination', role: 'group', 'aria-label': t.pagination },
+    el('label', {}, t.pageSize, pageSize), previous, progress, next)
+  let page, batch
+  signal.addEventListener('abort', () => batch?.abort(), { once: true })
   function results() {
-    const matches = filterCards(cards, params, locale, site.platforms)
-    count.textContent = new Intl.NumberFormat(locale).format(matches.length) + ' ' +
-      (matches.length === 1 ? t.result : t.results)
-    empty.hidden = matches.length > 0
-    grid.replaceChildren(...matches.map(card => {
-      if (!rendered.has(card)) rendered.set(card, cardLink(card, ctx, preview))
-      const { link, entry } = rendered.get(card)
-      link.href = ctx.href(card.id.split('/')[0], card.id)
-      return entry
-    }))
+    let result = catalog.list(params, locale)
+    const { total } = result
+    const pages = Math.max(1, Math.ceil(total / result.pageSize))
+    if (result.page > pages) {
+      params.set('page', String(pages))
+      save()
+      result = catalog.list(params, locale)
+    }
+    page = result.page
+    count.textContent = new Intl.NumberFormat(locale).format(total) + ' ' +
+      (total === 1 ? t.result : t.results)
+    empty.hidden = total > 0
+    pager.hidden = !total
+    progress.textContent = t.page + ' ' + page + ' / ' + pages
+    previous.disabled = page === 1
+    next.disabled = page === pages
+    batch?.abort()
+    batch = new AbortController()
+    const context = { ...ctx, signal: batch.signal }
+    const preview = hub ? null : previews(context)
+    grid.replaceChildren(...result.items.map(card => cardLink(card, context, preview)))
   }
+  function turn(delta) {
+    params.set('page', String(page + delta))
+    save()
+    results()
+    grid.querySelector('.card')?.focus()
+  }
+  pageSize.addEventListener('change', () => {
+    params.set('pageSize', pageSize.value)
+    update()
+  }, { signal })
   function update() {
+    params.delete('page')
     for (const field of [search, tag, sort, platform]) {
       if (field.value && !(field === sort && field.value === 'featured')) params.set(field.name, field.value)
       else params.delete(field.name)
     }
+    save()
+    results()
+  }
+  function save() {
     const url = new URL(location.href)
     if (url.searchParams.has('theme')) params.set('theme', url.searchParams.get('theme'))
     url.search = params
     history.replaceState(history.state, '', url)
     refreshLinks()
-    results()
   }
   filters.addEventListener('input', update, { signal })
   results()
@@ -213,5 +224,5 @@ export function listView(cards, ctx) {
     nav.append(heading)
   }
   return el('div', { class: 'listing' },
-    introduction(ctx, search), nav || heading, filters, grid, empty)
+    introduction(ctx, search), nav || heading, filters, grid, empty, pager)
 }

@@ -1,3 +1,5 @@
+import { catalogPage } from './catalog.js'
+
 function check(ok) {
   if (!ok) throw new Error('integrity')
 }
@@ -38,9 +40,12 @@ export async function openRegistry(site) {
     counts: Object.fromEntries(manifest.indexes.map(({ kind, count }) => [kind, count])),
     expiresAt: Date.parse(current.expiresAt),
     expired: () => (site.fixtureTime ?? Date.now()) >= Date.parse(current.expiresAt),
-    async list(kind) {
-      if (kind) return index(kind)
-      return (await Promise.all(site.enabled.map(index))).flat()
+    async catalog(kind) {
+      const cards = kind ? await index(kind) : (await Promise.all(site.enabled.map(index))).flat()
+      return {
+        tags: new Set(cards.flatMap(card => card.tags)),
+        list: (params, locale) => catalogPage(cards, params, locale, site.platforms),
+      }
     },
     async detail(kind, id, signal) {
       if (withdrawn.has(id)) return { notice: 'withdrawn' }

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createSyncEngine } from '../../core/index.ts'
-import { parseJson, project } from '../../core/verify/inputs.ts'
-import { join } from 'node:path'
+import { parseJson } from '../../core/verify/inputs.ts'
 import { requireValue } from '../../core/model.ts'
 
 // GitHub supplies event identity. Never accept a URL, command or commit from a dispatch.
@@ -11,24 +10,18 @@ try {
     readFileSync(process.env.GITHUB_EVENT_PATH!),
     'event.json',
   )
-  const source = job.config.sources.find((s) => s.repo === event.client_payload?.repo)
   const input = event.client_payload
-  const allowed = parseJson<Record<string, number>>(
-    readFileSync(join(project, 'config/events.json')),
-    'events.json',
-  )
+  const expectedId = Number(process.env.HH_MARKET_CATALOG_ID)
   requireValue(
     event.action === 'market-source' &&
-      source &&
-      input.ref === source.ref &&
+      job.config.sources.every(s => s.repo === input.repo && s.ref === input.ref) &&
       process.env.GITHUB_RUN_ID &&
-      allowed[source.repo] === input.repositoryId &&
+      expectedId > 0 && expectedId === input.repositoryId &&
       Number.isSafeInteger(input.repositoryId) &&
       Object.keys(input).sort().join(',') === 'ref,repo,repositoryId',
     'invalid_event',
   )
   const run = await job.enqueueSync({
-    sourceId: source.sourceId,
     mode: 'check',
     idempotencyKey: 'dispatch-' + process.env.GITHUB_RUN_ID,
   })

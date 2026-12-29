@@ -128,6 +128,10 @@ test('dedicated homes render all four mascots across languages and color schemes
         assert.equal(await page.locator('header .markets a').count(), 4)
         assert.equal(await page.locator('header .markets').isVisible(), false)
         assert(await page.locator('.card').count() >= 1)
+        const cards = await page.locator('.card').evaluateAll(nodes => nodes.map(node => node.dataset.focus))
+        const links = await page.locator('a.import').evaluateAll(nodes => nodes.map(node => node.href))
+        assert.deepEqual(links, cards.map(id => 'hiharness://market/import?' +
+          new URLSearchParams({ kind, id, source: origin + '/registry/v1/current.json' })))
         await layout(page)
       }
     }
@@ -253,6 +257,9 @@ test('hosted split retains locale and theme only, standalone hides navigation', 
   await page.locator('.hh-theme').click()
   assert.equal(await pet.getAttribute('href'), 'https://example.org/zh/market/pets/?theme=light')
   assert(!requests.some(path => path.endsWith('/pet/index.json')))
+  await open('/gallery/market/?source=https%3A%2F%2Fother.example.org')
+  const link = new URL(await page.locator('.import').first().getAttribute('href'))
+  assert.equal(link.searchParams.get('source'), origin + '/gallery/registry/v1/current.json')
   const single = await portal(t, { env: { ENABLED_MARKETS: 'pet', SHOW_CROSS_NAV: 'false',
     PORTAL_MODE: 'multi-home' } })
   await single.open('/market/pets/')
@@ -271,8 +278,13 @@ test('direct links and handoff text for every kind, safe themes and clipboard fa
   })
   for (const { ref, url } of vectors.accepted.slice(0, 6)) {
     await open('/market/' + ref.kind + 's/' + ref.source + '/' + ref.slug + '/')
-    assert.equal(await page.locator('.primary').getAttribute('href'), url)
-    const fallback = page.locator('.actions button')
+    assert.equal(await page.locator('.import-help a').getAttribute('href'), url)
+    const link = new URL(await page.locator('.primary').getAttribute('href'))
+    assert.equal(link.protocol, 'hiharness:')
+    assert.equal(link.host + link.pathname, 'market/import')
+    assert.deepEqual([...link.searchParams], [['kind', ref.kind],
+      ['id', [ref.kind, ref.source, ref.slug].join('/')], ['source', origin + '/registry/v1/current.json']])
+    const fallback = page.locator('.actions > button')
     assert(await fallback.isVisible())
     if (ref.kind === 'theme') {
       await page.locator('.sample').first().waitFor()
@@ -289,9 +301,45 @@ test('direct links and handoff text for every kind, safe themes and clipboard fa
     await layout(page)
   }
   await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error() } })
-  await page.locator('.actions button').click()
+  await page.locator('.actions > button').click()
   await page.getByText(messages.en.denied).waitFor()
   assert.deepEqual(reports, [])
+})
+
+test('numbered pages preserve search and detail navigation, resetting on filter or category changes', async t => {
+  for (const mode of ['hub', 'multi-home']) {
+    const { page, open } = await portal(t, { env: { PORTAL_MODE: mode } })
+    await open('/market/ideas/?pageSize=1&q=Community')
+    const previous = page.getByRole('button', { name: 'Previous', exact: true })
+    const next = page.getByRole('button', { name: 'Next', exact: true })
+    assert(await previous.isDisabled())
+    const first = await page.locator('.card').getAttribute('data-focus')
+    await next.click()
+    assert(await next.isDisabled())
+    const second = await page.locator('.card').getAttribute('data-focus')
+    assert.notEqual(first, second)
+    assert.equal(new URL(page.url()).searchParams.get('page'), '2')
+    await page.locator('.card').click()
+    await page.locator('.back').click()
+    await page.locator('.card:focus').waitFor()
+    assert.equal(await page.locator('.card').getAttribute('data-focus'), second)
+    await previous.click()
+    assert.equal(await page.locator('.card').getAttribute('data-focus'), first)
+    await next.click()
+    await page.getByRole('searchbox').fill('读书笔记')
+    assert.equal(await page.locator('.card h2').innerText(), 'Reading notes')
+    assert.equal(new URL(page.url()).searchParams.has('page'), false)
+    await page.getByRole('searchbox').fill('')
+    await next.click()
+    if (mode === 'multi-home') await page.locator('header summary').click()
+    await page.locator('a[data-kind=theme]').click()
+    await page.waitForURL('**/market/themes/**')
+    assert.equal(new URL(page.url()).searchParams.has('page'), false)
+    await page.locator('.card[data-category=theme]').first().waitFor()
+    await page.locator('[name=pageSize]').selectOption('6')
+    assert.equal(await page.locator('.card').count(), 2)
+    await layout(page)
+  }
 })
 
 test('verified pet frames, reduced motion and full ZIP download despite offline reporting', async t => {
@@ -323,6 +371,8 @@ test('governance hides, withdraws and restricts without breaking direct visits',
   const { page, open } = await portal(t, { governed: true })
   await open('/market/')
   assert.equal(await page.locator('.card').count(), 4)
+  assert.equal(await page.locator('.market-entry button.import:disabled').count(), 1)
+  assert.equal(await page.locator('.market-entry a.import').count(), 3)
   assert.equal(await page.locator('.card', { hasText: 'Reading notes' }).count(), 0)
   await open('/market/ideas/ideas/reading-notes/')
   assert(await page.locator('.draft').isVisible())

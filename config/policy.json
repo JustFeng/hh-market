@@ -15,7 +15,7 @@
     "utility"
   ],
   "codeRepos": {
-    "plugins": "JustFeng/hh-market-plugins"
+    "plugins": "JustFeng/hh-market-catalog"
   },
   "pluginEvidence": [
     "provenance",

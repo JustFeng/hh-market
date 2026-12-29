@@ -12,11 +12,11 @@ import { commit, ideas, put, read, sandbox } from '../../core/tests/fixtures.ts'
 
 test('CLI selects a configured mirror, explicit local sources or offline mode without probing paths', async (t) => {
   const box = sandbox(t)
-  const repo = box.source('ideas', 'hh-market-ideas')
+  const repo = box.source('ideas', 'hh-market-catalog')
   const files = new Map<string, Buffer>()
-  files.set('/index.json', readFileSync(join(repo, 'index.json')))
-  for (const item of read(join(repo, 'index.json')).items)
-    for (const { path } of item.files) files.set('/' + path, readFileSync(join(repo, path)))
+  files.set('/ideas/index.json', readFileSync(join(repo, 'ideas/index.json')))
+  for (const item of read(join(repo, 'ideas/index.json')).items)
+    for (const { path } of item.files) files.set('/ideas/' + path, readFileSync(join(repo, 'ideas', path)))
   const calls: string[] = []
   const server = createServer((req, res) => {
     calls.push(req.url!)
@@ -60,12 +60,12 @@ test('CLI selects a configured mirror, explicit local sources or offline mode wi
   assert.equal(remote.transport, 'remote-index')
   assert.equal(remote.commitSource, 'index-digest')
   assert.equal(remote.commit, remote.indexSha256.slice(0, 40))
-  assert.equal(remote.indexUrl, rawBaseUrl + 'index.json')
+  assert.equal(remote.indexUrl, rawBaseUrl + 'ideas/index.json')
   assert.deepEqual(calls.sort(), [...files.keys()].sort())
 
   const args = ['--source', 'ideas', '--repo', repo]
   await cli('source-index', ...args, '--check')
-  const path = join(repo, 'items/weekly-report/market.json')
+  const path = join(repo, 'ideas/items/weekly-report/market.json')
   put(path, { ...read(path), author: 'New author' })
   commit(repo)
   await assert.rejects(cli('source-index', ...args, '--check'), /stale_index/)

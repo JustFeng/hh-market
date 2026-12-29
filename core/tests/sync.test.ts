@@ -10,7 +10,7 @@ import { sandbox, sync, ideas, sample, git, commit, read, put, pointer } from '.
 test('real Git inputs, dry run, SDK digests, immutable publication and scoped refresh', async (t) => {
   const box = sandbox(t)
   const repo = box.source('ideas')
-  const draft = join(repo, 'items/reading-notes/market.json')
+  const draft = join(repo, 'ideas/items/reading-notes/market.json')
   const uncommitted = read(draft)
   uncommitted.copy.en.title = 'Local draft'
   put(draft, uncommitted)
@@ -37,6 +37,13 @@ test('real Git inputs, dry run, SDK digests, immutable publication and scoped re
   const item = records.get('idea/ideas/reading-notes')!.item
   assert.equal(item.copy.en.title, 'Reading notes')
   assert.equal(item.source.commit, git(repo, 'rev-parse', 'main'))
+  assert.equal(new Set(first.sources?.map(s => s.commit)).size, 1)
+  for (const { item } of records.values()) {
+    const path = item.source.sourceId + '/items/' + item.slug + '/market.json'
+    assert.equal(item.source.path, path)
+    assert.equal(item.source.publicUrl, 'https://github.com/JustFeng/hh-market-catalog/blob/' +
+      item.source.commit + '/' + path)
+  }
   const fixtures = join(project, 'contracts/v1/fixtures/registry/v1')
   const known = await readSnapshot(fixtures, read(join(fixtures, 'current.json')))
   for (const { item } of records.values()) {
@@ -76,13 +83,13 @@ test('malformed entries, invalid UTF-8 and links are isolated without trusting w
   const repo = box.source('ideas')
   const e = box.engine({ sources: [ideas] })
   await sync(e)
-  const file = join(repo, 'items/weekly-report/market.json')
+  const file = join(repo, 'ideas/items/weekly-report/market.json')
   const raw = read(file)
   put(file, { ...raw, copy: { en: raw.copy.en } })
-  put(join(repo, 'items/repeated/market.json'), '{"slug":"two","\\u0073lug":"one"}')
-  put(join(repo, 'items/not-text/market.json'), Buffer.from([255, 254]))
-  put(join(repo, 'items/unsafe/market.json'), { ...raw, slug: 'unsafe' })
-  symlinkSync('../weekly-report/market.json', join(repo, 'items/unsafe/link.md'))
+  put(join(repo, 'ideas/items/repeated/market.json'), '{"slug":"two","\\u0073lug":"one"}')
+  put(join(repo, 'ideas/items/not-text/market.json'), Buffer.from([255, 254]))
+  put(join(repo, 'ideas/items/unsafe/market.json'), { ...raw, slug: 'unsafe' })
+  symlinkSync('../weekly-report/market.json', join(repo, 'ideas/items/unsafe/link.md'))
   commit(repo)
   const report = await sync(e)
   assert.equal(report.state, 'partial')
@@ -137,14 +144,14 @@ test('version drift is quarantined and removal is a tombstone, not an empty sour
   const repo = box.source('ideas')
   const e = box.engine({ sources: [ideas] })
   await sync(e)
-  put(join(repo, 'items/reading-notes/en.md'), 'Changed without a new version')
+  put(join(repo, 'ideas/items/reading-notes/en.md'), 'Changed without a new version')
   commit(repo)
   const stale = await sync(e)
   assert.equal(stale.issues[0]?.code, 'version_drift')
   assert.equal(stale.counts.withdrawn, 1)
-  const path = join(repo, 'items/reading-notes/market.json')
+  const path = join(repo, 'ideas/items/reading-notes/market.json')
   put(path, { ...read(path), version: '1.0.1' })
-  rmSync(join(repo, 'items/weekly-report'), { recursive: true })
+  rmSync(join(repo, 'ideas/items/weekly-report'), { recursive: true })
   commit(repo)
   const updated = await sync(e)
   assert.equal(updated.state, 'passed')

@@ -1,4 +1,5 @@
 {
+  "pageSize": "Items per page", "previous": "Previous", "next": "Next", "result": "result", "results": "results",
   "admin": "Market admin", "login": "Sign in", "logout": "Sign out", "light": "Light", "dark": "Dark",
   "token": "Admin token", "intro": "Enter the token generated in your terminal. Sessions expire after 30 minutes.",
   "runs": "Sync Runs", "items": "Item Governance", "stats": "Download & Version Stats",

@@ -77,6 +77,7 @@ export async function startService(initial: Layout) {
         }
         if (path === '/api/v1/stats/events' && admin) return admin.report(req, res)
         if (!readOnly(req, res)) return
+        if (path === '/api/v1/catalog' && instance.catalog) return instance.catalog(req, res)
         if (path === '/') {
           res.writeHead(302, { Location: instance.url }).end()
           return
@@ -147,7 +148,7 @@ export async function startService(initial: Layout) {
         ...connection,
         adminUrl,
         portal,
-        sites: sites.map(({ out: _, ...site }) => site),
+        sites: sites.map(({ out: _, catalog: _catalog, ...site }) => site),
         mode,
         layout,
         sequence,

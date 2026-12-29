@@ -90,6 +90,28 @@ function start() {
   const filters = $('#filters')
   const results = $('#results')
   const more = $('#more')
+  const pager = el('div', undefined, 'pagination')
+  const previous = el('button', t.previous)
+  const nextPage = el('button', t.next)
+  const progress = el('span')
+  progress.setAttribute('role', 'status')
+  const size = el('select')
+  size.name = 'pageSize'
+  size.setAttribute('aria-label', t.pageSize)
+  for (const n of [1, 10, 30, 50, 100]) size.add(new Option(n, n))
+  size.value = '30'
+  size.onchange = () => go(1)
+  previous.onclick = () => go(Number(query.get('page')) - 1)
+  nextPage.onclick = () => go(Number(query.get('page')) + 1)
+  const label = el('label', t.pageSize)
+  label.append(size)
+  pager.append(label, previous, progress, nextPage)
+  results.after(pager)
+  function go(page) {
+    query.set('page', String(page))
+    query.set('pageSize', size.value)
+    load()
+  }
   const dialog = $('dialog')
   const change = $('#change')
   const sources = document.body.dataset.sources.split(',').filter(Boolean)
@@ -153,13 +175,8 @@ function start() {
       notice.textContent = ''
       query = new URLSearchParams()
       for (const [key, value] of new FormData(form)) if (value) query.set(key, value)
-      if (tab === 'items' && query.has('sourceId')) {
-        const source = '/' + query.get('sourceId') + '/'
-        const q = query.get('q') || ''
-        query.set('q', q.includes(source) ? q : source + q)
-        query.delete('sourceId')
-      }
-      load()
+      if (tab === 'items') go(1)
+      else load()
     }
     filters.append(form)
     form.requestSubmit()
@@ -170,7 +187,7 @@ function start() {
     const params = new URLSearchParams(query)
     if (append) params.set('cursor', next)
     else results.replaceChildren(el('p', t.loading))
-    more.hidden = true
+    more.hidden = pager.hidden = true
     try {
       const path = tab === 'stats' ? 'stats/summary' : tab
       const { value, headers } = await api(path + '?' + params)
@@ -217,7 +234,15 @@ function start() {
           results.append(row)
         }
       }
-      more.hidden = !next
+      if (tab === 'items') {
+        const { page, pageSize, total } = value
+        const pages = Math.max(1, Math.ceil(total / pageSize))
+        if (page > pages) return go(pages)
+        progress.textContent = page + ' / ' + pages + ' · ' + total + ' ' + (total === 1 ? t.result : t.results)
+        previous.disabled = page <= 1
+        nextPage.disabled = page >= pages
+        pager.hidden = !total
+      } else more.hidden = !next
     } catch (error) {
       if (generation !== current) return
       if (!append) results.replaceChildren()

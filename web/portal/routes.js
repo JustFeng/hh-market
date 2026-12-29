@@ -49,7 +49,7 @@ export function hrefFor(site, { kind, id, locale, theme, search }) {
   const params = new URLSearchParams()
   if (!external) {
     const query = new URLSearchParams(search)
-    for (const key of ['q', 'tag', 'sort', 'platform']) {
+    for (const key of ['q', 'tag', 'sort', 'platform', 'page', 'pageSize']) {
       if (query.get(key)) params.set(key, query.get(key))
     }
     theme = query.get('theme')
@@ -88,6 +88,18 @@ export function parseRoute(site, pathname) {
     if (kind) return { locale, kind }
   }
   return null
+}
+
+// The catalog is always the pointer served by this site, never a query or item URL.
+export function importLink(kind, id, origin, basePath = '/') {
+  const parts = typeof id === 'string' ? id.split('/') : []
+  if (!kinds.includes(kind) || parts.length !== 3 || parts[0] !== kind ||
+      !parts.slice(1).every(part => identifier.test(part))) throw new Error('Invalid market item')
+  const site = new URL(origin)
+  if (!['https:', 'http:'].includes(site.protocol) || site.origin !== origin ||
+      typeof basePath !== 'string' || !directory.test(basePath)) throw new Error('Invalid market origin')
+  const source = new URL(basePath + 'registry/v1/current.json', site).href
+  return 'hiharness://market/import?' + new URLSearchParams({ kind, id, source })
 }
 
 export function appLink(registry, { kind, source, slug, version }) {

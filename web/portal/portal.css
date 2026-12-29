@@ -177,7 +177,7 @@ main > .markets { display: flex; flex-wrap: wrap; margin-top: 20px; }
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 16px;
 }
-.showcase > a, .card {
+.showcase > a, .market-entry {
   border-radius: 18px;
   border: 1px solid var(--rule);
   box-shadow: inset 0 1px var(--edge), 0 6px 20px -12px rgb(22 44 80 / 14%);
@@ -192,7 +192,7 @@ main > .markets { display: flex; flex-wrap: wrap; margin-top: 20px; }
   background: radial-gradient(90% 170% at 9% 92%, color-mix(in srgb, var(--tone) 17%, transparent), transparent),
     var(--panel);
 }
-.showcase > a:is(:hover,[aria-current]), .card:hover, .card:focus-visible {
+.showcase > a:is(:hover,[aria-current]), .market-entry:hover, .market-entry:focus-within {
   box-shadow: inset 0 1px var(--edge), 0 12px 32px -16px color-mix(in srgb, var(--tone) 36%, transparent);
   border-color: color-mix(in srgb, var(--tone) 46%, var(--rule));
 }
@@ -223,7 +223,24 @@ main > .markets { display: flex; flex-wrap: wrap; margin-top: 20px; }
 .search .icon { position: absolute; top: calc(50% - 9px); left: 14px; color: var(--soft); }
 .filters :is(select,input):focus { outline: 2px solid var(--tone); outline-offset: 1px; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
-.card { display: flex; flex-direction: column; padding: 21px; }
+.market-entry { display: flex; flex-direction: column; }
+.market-entry > :first-child { flex: 1; }
+.card { display: flex; flex-direction: column; padding: 21px; border-radius: 18px; min-width: 0; }
+.market-entry > :last-child { margin: 0 18px 18px; }
+.handoff, .import-help { display: grid; gap: 10px; min-width: 0; }
+.import-help { font-size: .87rem; line-height: 1.5; color: var(--soft); }
+.import-help a { color: var(--tone); }
+.import-help input { width: 100%; }
+.import-help [role="status"]:empty { display: none; }
+.pagination, .pagination label { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.pagination { margin-top: 24px; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.pagination label { color: var(--soft); }
+.pagination select { padding-right: 28px; }
+@media (max-width: 600px) {
+  .pagination label { width: 100%; }
+  .pagination { gap: 6px; }
+  main .pagination button { padding-inline: 10px; }
+}
 .card-head, .byline, .card-title { display: flex; align-items: center; gap: 10px; }
 .card-head { color: var(--soft); font-size: .84rem; font-weight: 510; margin-bottom: 14px; }
 .thumb {
@@ -429,8 +446,8 @@ footer {
 
 @media (prefers-reduced-motion: no-preference) {
   .stage img { animation: hover-hi 5.6s ease-in-out infinite; }
-  .card, .showcase > a { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-  .card:hover, .showcase > a:hover { transform: translateY(-3px); }
+  .market-entry, .showcase > a { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .market-entry:hover, .showcase > a:hover { transform: translateY(-3px); }
 }
 @media (forced-colors: active) {
   .hero .dot-type { background: none; color: CanvasText; }

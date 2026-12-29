@@ -50,6 +50,10 @@ const eventServer = createServer(reportingTLS, admin.report)
 - `sourceIds` defaults to the configured source list. `directory` defaults to the private credential directory. Call `admin.close()` after stopping both listeners to release SQLite. The `stats.sqlite` file contains one row per UTC date, ID and literal version. Summary queries use `id`, inclusive `from` and `to`, `cursor` and `limit`. The category filter `kind` uses the ID prefix. `itemId` is an alias for `id`.
 - A browser-ready `web/shell/index.js` or `index.mjs` supplies `mountShell(root,{locale,theme,section,onLocale,onTheme})` with `section` set to `admin`. The service serves `web/shell/tokens.css` when present. The fallback shell and palette allow independent testing.
 
+## Item pagination
+
+The governance tab queries `GET /api/v1/items?kind=idea&sourceId=ideas&q=report&page=1&pageSize=30`. Supplying either paging field adds `page`, `pageSize` and the filtered `total` to the response. Pages start at 1 and allow 1–100 rows. Previous and Next navigate the same filters. Existing `cursor` and `limit` callers retain the original response shape. Runs and statistics keep their own cursors.
+
 ## Checks
 
 Install dependencies with `pnpm install --frozen-lockfile`. Run `pnpm check` and `node --experimental-strip-types --test admin/test/*.test.ts`. The tests use Git, Python 3 for an isolated pseudo-terminal, OpenSSL with `-addext`, and temporary HTTPS and SQLite resources.

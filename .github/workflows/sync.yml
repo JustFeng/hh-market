@@ -29,7 +29,12 @@ jobs:
       - uses: ./.github/actions/check-inputs
       - name: Validate the approved dispatch source
         if: github.event_name == 'repository_dispatch'
-        run: node --experimental-strip-types tools/sync/event.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export HH_MARKET_CATALOG_ID="$(gh api repos/JustFeng/hh-market-catalog --jq .id)"
+          node --experimental-strip-types tools/sync/event.ts
       - name: Run a read-only sync
         if: github.event_name != 'repository_dispatch'
         env:

@@ -23,7 +23,6 @@ runs:
       run: |
         set -euo pipefail
         mkdir -m 700 "$HH_MARKET_SOURCES"
-        for name in hh-market-ideas hh-market-pets hh-market-themes hh-market-plugins; do
-          git -c core.hooksPath=/dev/null clone --quiet --no-checkout --branch main --single-branch \
-            "https://github.com/JustFeng/$name.git" "$HH_MARKET_SOURCES/$name"
-        done
+        git -c core.hooksPath=/dev/null clone --quiet --branch main --single-branch \
+          https://github.com/JustFeng/hh-market-catalog.git "$HH_MARKET_SOURCES/hh-market-catalog"
+        pnpm market:index --check

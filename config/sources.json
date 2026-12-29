@@ -2,37 +2,41 @@
   {
     "sourceId": "ideas",
     "kind": "idea",
-    "repo": "JustFeng/hh-market-ideas",
+    "repo": "JustFeng/hh-market-catalog",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
     "root": "items",
-    "adapter": "git-idea"
+    "adapter": "git-idea",
+    "directory": "ideas"
   },
   {
     "sourceId": "pets",
     "kind": "pet",
-    "repo": "JustFeng/hh-market-pets",
+    "repo": "JustFeng/hh-market-catalog",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
     "root": "items",
-    "adapter": "git-pet"
+    "adapter": "git-pet",
+    "directory": "pets"
   },
   {
     "sourceId": "themes",
     "kind": "theme",
-    "repo": "JustFeng/hh-market-themes",
+    "repo": "JustFeng/hh-market-catalog",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
     "root": "items",
-    "adapter": "git-theme"
+    "adapter": "git-theme",
+    "directory": "themes"
   },
   {
     "sourceId": "plugins",
     "kind": "plugin",
-    "repo": "JustFeng/hh-market-plugins",
+    "repo": "JustFeng/hh-market-catalog",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
     "root": "items",
-    "adapter": "git-npm"
+    "adapter": "git-npm",
+    "directory": "plugins"
   }
 ]

@@ -5,8 +5,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from '../build.mjs'
 import { en, zh } from '../locales/market.js'
-import { appLink, hrefFor, kinds, parseRoute, routesFor } from '../portal/routes.js'
-import { compatible, filterCards } from '../portal/list.js'
+import { appLink, importLink, hrefFor, kinds, parseRoute, routesFor } from '../portal/routes.js'
+import { compatible, filterCards, catalogPage } from '../portal/catalog.js'
 import { member } from '../portal/preview.js'
 import { readSnapshot, inputs } from '../snapshot.mjs'
 import { web, json, temporary, snapshot, vectors, defaults } from './support.mjs'
@@ -35,6 +35,48 @@ test('app links have six canonical fields, including opaque pet versions', () =>
   for (const change of [{ kind: 'theme' }, { slug: 'invalid/path' }, { version: '1&v=2' },
     { source: {} }, { version: undefined }, { kind: 'other' }]) {
     assert.throws(() => appLink('demo', { ...data, ...change }))
+  }
+})
+
+test('import links bind the signed ID to the site pointer without a redirect target', () => {
+  for (const origin of ['https://store.example.org:8443', 'http://localhost:8000', 'http://[::1]:3000']) {
+    for (const kind of kinds) {
+      const id = kind + '/custom-source/slug-1'
+      const url = new URL(importLink(kind, id, origin, '/mounted/'))
+      assert.equal(url.protocol + '//' + url.host + url.pathname, 'hiharness://market/import')
+      assert.deepEqual([...url.searchParams], [['kind', kind], ['id', id],
+        ['source', origin + '/mounted/registry/v1/current.json']])
+    }
+  }
+  const site = 'https://market.example.org'
+  const id = 'idea/ideas/weekly-report'
+  for (const origin of ['javascript:alert(1)', 'file:///tmp', 'data:text/html,test', '//evil.example',
+    'https://user:pass@host', site + '?target=x', site + '#fragment', site + '/path'])
+    assert.throws(() => importLink('idea', id, origin))
+  for (const base of ['//evil.example/', '/../', '/%2e%2e/', '/?next=evil', '/#x'])
+    assert.throws(() => importLink('idea', id, site, base))
+  for (const bad of ['theme/ideas/demo', id + '&source=x', id + '/extra', id + '%2f', id + '<img>', null])
+    assert.throws(() => importLink('idea', bad, site))
+  assert.throws(() => importLink('custom', 'custom/ideas/demo', site))
+})
+
+test('each category searches all pages, with stable order and no result cap', () => {
+  for (const kind of kinds) {
+    const cards = Array.from({ length: 257 }, (_, i) => ({
+      id: kind + '/examples/n-' + i, tags: ['work'], author: 'Community',
+      copy: { en: { title: 'Test ' + i }, 'zh-CN': { title: '测试 ' + i } },
+    }))
+    const ids = []
+    for (let page = 1; page <= 8; page++) {
+      const params = new URLSearchParams({ q: '测试', page, pageSize: 37 })
+      const part = catalogPage(cards, params, 'en', {})
+      assert.equal(part.total, 257)
+      assert.equal(part.page, page)
+      assert.equal(part.pageSize, 37)
+      ids.push(...part.items.map(i => i.id))
+    }
+    assert.deepEqual(ids, cards.map(i => i.id))
+    assert.equal(catalogPage(cards, new URLSearchParams('q=测试+256'), 'zh-CN', {}).items[0].id, cards.at(-1).id)
   }
 })
 

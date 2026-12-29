@@ -1,8 +1,8 @@
-import { appLink } from './routes.js'
+import { importAction } from './import.js'
 import { el, button, objectURL, image } from './dom.js'
 import { ideaText, petPreview, themePreview } from './preview.js'
 import { reportDownload } from './registry.js'
-import { compatible } from './list.js'
+import { compatible } from './catalog.js'
 
 function facts(rows) {
   const dl = el('dl')
@@ -37,8 +37,7 @@ export function detailView({ item, availability }, ctx) {
   const unsupported = !compatible(data.os, new URLSearchParams(location.search).get('platform'))
   const blocked = availability !== 'ready' || registry.expired() || digestOnly || unsupported
   const notice = el('p', { role: 'status', class: 'feedback' })
-  const open = blocked ? button(t.open, null, { disabled: true, class: 'primary' })
-    : el('a', { class: 'primary action', href: appLink(registry.id, item) }, t.open)
+  const open = importAction(kind, item, ctx, blocked, true)
   let resource
   const archive = () => resource ??= registry.bytes(data.archive, signal).catch(error => {
     resource = null

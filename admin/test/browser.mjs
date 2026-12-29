@@ -64,6 +64,25 @@ async function exercise(text, home, width, height) {
     await click(text.filter)
     await page.waitForFunction(() => document.querySelectorAll('article').length === 2)
     await check('items')
+    const size = find('[name=pageSize]')
+    await size.selectOption('1')
+    await page.waitForFunction(() => document.querySelectorAll('article').length === 1)
+    const firstId = await find('article strong').textContent()
+    assert(await page.getByRole('button', { name: text.previous }).isDisabled())
+    await click(text.next)
+    await page.waitForFunction(id => {
+      const node = document.querySelector('article strong')
+      return node && node.textContent !== id
+    }, firstId)
+    assert(await page.getByRole('button', { name: text.next }).isDisabled())
+    const positions = await find('.pagination button').evaluateAll(nodes =>
+      nodes.map(node => node.getBoundingClientRect().top))
+    assert.equal(positions[0], positions[1])
+    await check('items-page-2')
+    await click(text.previous)
+    await page.waitForFunction(id => document.querySelector('article strong')?.textContent === id, firstId)
+    await size.selectOption('30')
+    await page.waitForFunction(() => document.querySelectorAll('article').length === 2)
     const first = find('article').first()
     for (const [action, expected] of [['hide', text.hidden], ['withdraw', text.withdrawn], ['restore', text.normal],
       ['pin', text.pin + ' 1'], ['unpin', text.normal]]) {

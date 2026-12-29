@@ -16,7 +16,10 @@ let publication, view, dispose
 history.scrollRestoration = 'manual'
 
 function href(kind, id, locale = route().locale) {
-  return hrefFor(site, { kind, id, locale, theme: theme(), search: location.search })
+  const search = new URLSearchParams(location.search)
+  const current = route()
+  if (!id && current.kind !== kind && locale === current.locale) search.delete('page')
+  return hrefFor(site, { kind, id, locale, theme: theme(), search })
 }
 function alternate(locale) {
   const { home, kind, id } = route()
@@ -70,7 +73,7 @@ async function render({ y = 0, focus, moveFocus = false } = {}) {
     main.setAttribute('aria-busy', 'true')
     if (id || !publication) main.replaceChildren(el('p', { role: 'status' }, t.loading))
     const registry = await (publication ??= openRegistry(site))
-    const data = await (id ? registry.detail(kind, id, signal) : registry.list(kind))
+    const data = await (id ? registry.detail(kind, id, signal) : registry.catalog(kind))
     if (signal.aborted) return
     ctx.registry = registry
     const hub = site.mode === 'hub'

@@ -88,6 +88,7 @@ export function readSnapshot(trust, enabled, emit) {
   const ids = new Set(withdrawn.filter(id => enabled.includes(id.split('/')[0])))
   const items = []
   const platforms = {}
+  const cards = []
   const seen = new Map()
 
   function object(ref) {
@@ -144,6 +145,7 @@ export function readSnapshot(trust, enabled, emit) {
     for (const card of index.items) {
       assert(card.id.startsWith(index.kind + '/'))
       detail(card.id, card, 'normal')
+      cards.push(card)
     }
   }
   for (const [id, card] of Object.entries(hidden)) {
@@ -153,5 +155,5 @@ export function readSnapshot(trust, enabled, emit) {
     items.sort((a, b) => a.id < b.id ? -1 : 1)
     assert.equal(hash(canonicalize({ schemaVersion: 1, registryId, items, withdrawn })), revision)
   }
-  return { ids, pointerHash: hash(raw), sequence, platforms, fixtureTime: trust.now }
+  return { ids, cards, pointerHash: hash(raw), sequence, platforms, fixtureTime: trust.now }
 }

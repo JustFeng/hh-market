@@ -134,16 +134,24 @@ export function createAdmin(options: AdminOptions) {
       return send(res, 200, checkedRun(run))
     }
     if (method === 'GET' && path === '/api/v1/items') {
-      const q = query(params, ['kind', 'q', 'cursor', 'limit'])
-      const filter = sha256(JSON.stringify([q.kind, q.q]))
+      const q = query(params, ['kind', 'sourceId', 'q', 'cursor', 'limit', 'page', 'pageSize'])
+      const pageNumber = Number(q.page ?? 1)
+      requireInput(!q.page || (/^\d+$/.test(q.page) && Number.isSafeInteger(pageNumber) && pageNumber > 0))
+      const pageSize = Number(q.pageSize ?? q.limit ?? 30)
+      requireInput(!q.pageSize || (/^\d+$/.test(q.pageSize) && pageSize >= 1 && pageSize <= 100))
+      const filter = sha256(JSON.stringify(q.sourceId ? [q.kind, q.q, q.sourceId] : [q.kind, q.q]))
       const last = q.cursor ? parseCursor(q.cursor, filter, 2)[1]! : ''
       requireInput(!q.cursor || valid.id(last))
-      const limit = Number(q.limit ?? 30)
-      const items = (await catalog.items()).filter(item => item.id > last &&
-        (!q.kind || item.id.startsWith(q.kind + '/')) && (!q.q || item.id.includes(q.q)))
+      const items = (await catalog.items()).filter(item =>
+        (!q.kind || item.id.startsWith(q.kind + '/')) &&
+        (!q.sourceId || item.id.split('/')[1] === q.sourceId) &&
+        (!q.q || item.id.includes(q.q)))
         .sort((a, b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1)
-      const page = await store.page(items.slice(0, limit))
-      const nextCursor = items.length > limit ? cursor([filter, page.items.at(-1)!.id]) : null
+      const total = items.length
+      const start = q.cursor ? items.findIndex(item => item.id > last) : (pageNumber - 1) * pageSize
+      const offset = start < 0 ? total : start
+      const page = await store.page(items.slice(offset, offset + pageSize))
+      const nextCursor = total > offset + pageSize ? cursor([filter, page.items.at(-1)!.id]) : null
       res.setHeader('X-Governance-Commit', page.commit)
       const active = await catalog.active?.()
       if (active && /^[0-9a-f]{64}$/.test(active.revision) && /^[0-9a-f]{40}$/.test(active.governanceCommit)) {
@@ -151,7 +159,11 @@ export function createAdmin(options: AdminOptions) {
         res.setHeader('X-Active-Governance', active.governanceCommit)
         res.setHeader('X-Active-Expires', new Date(active.expiresAt).toISOString())
       }
-      return send(res, 200, { items: page.items, nextCursor })
+      // Keep the original closed response shape for v1 cursor clients.
+      const info = q.page || q.pageSize
+        ? { page: q.cursor ? Math.floor(offset / pageSize) + 1 : pageNumber, pageSize, total }
+        : {}
+      return send(res, 200, { items: page.items, nextCursor, ...info })
     }
     if (method === 'PUT' && path.startsWith('/api/v1/overrides/')) {
       const id = path.slice('/api/v1/overrides/'.length)

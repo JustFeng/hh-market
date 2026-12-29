@@ -1,3 +1,4 @@
+import type { RequestListener } from 'node:http'
 import { existsSync } from 'node:fs'
 import { readFile, cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { resolve, join, dirname } from 'node:path'
@@ -106,6 +107,7 @@ export async function render(s: Settings, origins: string[], options: Layout) {
     const sites = []
     for (const [i, config] of routes.entries()) {
       const out = join(directory, String(i))
+      let catalog: RequestListener | undefined
       if (portal) {
         const result = await portal.build({
           env: { PORTAL_MODE: options.mode },
@@ -113,11 +115,13 @@ export async function render(s: Settings, origins: string[], options: Layout) {
           trust,
           out,
         })
+        catalog = result.catalog
         requireValue(result.site.sequence === state.pointer.sequence, 'pointer_changed')
       } else await mirror(s, out, config, options.mode, state)
       sites.push({
         origin: origins[i]!,
         out,
+        catalog,
         markets: config.enabledMarkets,
         url: origins[i] + config.basePath + 'market/' + (portal ? '' : 'index.json'),
       })

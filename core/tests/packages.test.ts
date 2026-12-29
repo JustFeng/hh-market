@@ -36,7 +36,7 @@ test('fixture registry serves only approved metadata and tarball bytes', async (
   const bytes = Buffer.from(await (await fetch(meta.dist.tarball)).arrayBuffer())
   assert.equal(integrity(bytes), build.integrity)
   const box = sandbox(t)
-  assert.deepEqual(bytes, readFileSync(join(box.source('plugins'), build.file)))
+  assert.deepEqual(bytes, readFileSync(join(box.source('plugins'), 'plugins', build.file)))
   const e = box.engine({ sources: plugins, registryUrl: service.url })
   const report = await sync(e)
   assert.equal(report.state, 'passed')
@@ -53,7 +53,7 @@ test('SRI mismatch revokes a previously approved release and blocks rollback res
   const e = box.engine({ sources: plugins })
   const first = await sync(e)
   assert.equal(first.counts.ready, 1)
-  const archive = join(repo, build.file)
+  const archive = join(repo, 'plugins', build.file)
   const bytes = readFileSync(archive)
   bytes[bytes.length - 1] = 1
   put(archive, bytes)
@@ -72,7 +72,7 @@ test('SRI mismatch revokes a previously approved release and blocks rollback res
 
 test('static manifest, UI digests and runtime dependencies are validated without executing JavaScript', async (t) => {
   const box = sandbox(t)
-  const bytes = readFileSync(join(box.source('plugins'), build.file))
+  const bytes = readFileSync(join(box.source('plugins'), 'plugins', build.file))
   const files = await unpack(bytes)
   async function repack(path: string, text: string) {
     const dir = mkdtempSync(join(box.root, 'archive-'))
@@ -126,7 +126,7 @@ test('reject tag movement and lock substitutions before approval', async (t) => 
   const moved = await sync(engine, 'check')
   assert.equal(moved.issues[0]?.code, 'tag_mismatch')
   git(repo, 'tag', '-f', build.tag, build.codeCommit)
-  const path = join(repo, 'items/demo-clock/release.lock.json')
+  const path = join(repo, 'plugins/items/demo-clock/release.lock.json')
   const original = read(path)
   put(path, { ...original, integrity: integrity(Buffer.from('changed')) })
   commit(repo)
@@ -172,9 +172,9 @@ test('pet and theme media, filenames and manifest versions are checked before pu
   const e = box.engine({
     sources: sample.sources.filter((s) => s.kind === 'pet' || s.kind === 'theme'),
   })
-  put(join(pets, 'items/demo-pet/package/assets/gaze.png'), 'bad image')
-  put(join(themes, 'items/demo-theme/package/assets/extra.png'), 'unreferenced')
-  const json = join(themes, 'items/sea-glass/package/theme.json')
+  put(join(pets, 'pets/items/demo-pet/package/assets/gaze.png'), 'bad image')
+  put(join(themes, 'themes/items/demo-theme/package/assets/extra.png'), 'unreferenced')
+  const json = join(themes, 'themes/items/sea-glass/package/theme.json')
   put(json, { ...read(json), version: '1.0.1' })
   commit(pets)
   commit(themes)

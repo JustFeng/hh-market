@@ -24,7 +24,7 @@
     "test:admin": "node --experimental-strip-types --test admin/test/*.test.ts",
     "test": "pnpm test:core && pnpm test:web && pnpm test:admin && pnpm test:integration",
     "test:integration": "node --experimental-strip-types --test tools/integration/*.test.ts",
-    "test:browser": "node --test web/test/browser.mjs && node --experimental-strip-types tools/integration/admin-browser.mjs"
+    "test:browser": "node --test web/test/browser.mjs && node --experimental-strip-types --test tools/integration/portal-browser.mjs && node --experimental-strip-types tools/integration/admin-browser.mjs"
   },
   "dependencies": {
     "acorn": "8.16.0",

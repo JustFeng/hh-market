@@ -106,31 +106,35 @@ export class GitTree implements SourceTree {
   readonly repo: string
   readonly commit: string
   readonly files: Map<string, Blob>
-  private constructor(repo: string, commit: string, files: Map<string, Blob>) {
+  private readonly directory: string
+  private constructor(repo: string, commit: string, files: Map<string, Blob>, directory: string) {
+    this.directory = directory
     this.repo = repo
     this.commit = commit
     this.files = files
   }
 
-  static async open(repo: string, commit: string, roots: string[]) {
+  static async open(repo: string, commit: string, roots: string[], directory = '') {
+    const prefix = directory ? directory + '/' : ''
     requireValue(
-      commitPattern.test(commit) && roots.every((p) => filePattern.test(p)),
+      commitPattern.test(commit) && roots.every((p) => filePattern.test(prefix + p)),
       'invalid_path',
     )
-    const tree = await git(repo, ['ls-tree', '-rlz', commit, '--', ...roots], 8 * 1024 * 1024)
+    const tree = await git(repo, ['ls-tree', '-rlz', commit, '--', ...roots.map(root => prefix + root)], 8 * 1024 * 1024)
     const files = new Map<string, Blob>()
     for (const row of tree.toString('utf8').split('\0')) {
       if (!row) continue
       const tab = row.indexOf('\t'),
-        path = row.slice(tab + 1)
+        path = row.slice(tab + 1 + prefix.length)
       const [mode, type, oid, size] = row.slice(0, tab).split(/\s+/)
       requireValue(
-        mode && oid && commitPattern.test(oid) && !files.has(path) && !path.includes('\uFFFD'),
+        row.slice(tab + 1).startsWith(prefix) &&
+          mode && oid && commitPattern.test(oid) && !files.has(path) && !path.includes('\uFFFD'),
         'invalid_tree',
       )
       files.set(path, { mode: type === 'blob' ? mode : 'forbidden', oid, size: Number(size) })
     }
-    return new GitTree(repo, commit, files)
+    return new GitTree(repo, commit, files, directory)
   }
 
   paths(prefix: string) {
@@ -172,7 +176,7 @@ export class GitTree implements SourceTree {
       '--format=%ct',
       this.commit,
       '--',
-      path,
+      this.directory ? this.directory + '/' + path : path,
     ])
     const time = Number(utf8(result, 'source.json').trim())
     requireValue(Number.isSafeInteger(time) && time > 0, 'invalid_timestamp')
@@ -184,7 +188,10 @@ export class GitTree implements SourceTree {
         (await this.descendsFrom(codeCommit)),
       'tag_mismatch',
     )
-    return GitTree.open(this.repo, codeCommit, ['packages/' + slug])
+    const roots = ['packages/' + slug]
+    const code = await GitTree.open(this.repo, codeCommit, roots, this.directory)
+    // The original reviewed tag predates the move into plugins/.
+    return this.directory && !code.files.size ? GitTree.open(this.repo, codeCommit, roots) : code
   }
 
   async descendsFrom(oid: string) {
