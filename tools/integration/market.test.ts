@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { startService } from '../demo/service.ts'
 import { sha256 } from '../../core/verify/inputs.ts'
-import { sandbox, git } from '../../core/tests/fixtures.ts'
+import { sandbox, git, sampleConfig } from '../../core/tests/fixtures.ts'
 
 test('one HTTPS service connects the portal, admin session, Git CAS, sync and daily statistics', async (t) => {
   const box = sandbox(t)
@@ -21,7 +21,7 @@ test('one HTTPS service connects the portal, admin session, Git CAS, sync and da
     XDG_CONFIG_HOME: join(box.root, 'config'),
     ADMIN_TOKEN_SHA256: sha256(token),
   })
-  delete process.env.HH_MARKET_CONFIG
+  process.env.HH_MARKET_CONFIG = sampleConfig
   delete process.env.HH_MARKET_ADMIN_MODULE
   delete process.env.HH_MARKET_PORTAL_MODULE
   delete process.env.HH_MARKET_TLS_CERT

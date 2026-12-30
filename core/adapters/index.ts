@@ -5,6 +5,7 @@ import { parseJson, schema } from '../verify/inputs.ts'
 import { idea } from './idea.ts'
 import { pet, theme, preview } from './media.ts'
 import { plugin } from './plugin.ts'
+import { normalizeMarketplace } from './marketplace.ts'
 
 export function itemSource(source: Source, commit: string, path: string) {
   return {
@@ -26,6 +27,10 @@ export async function normalize(
   prior?: Item,
 ) {
   const dir = source.root + '/' + slug
+  if (source.format === 'marketplace') {
+    const origin = itemSource(source, tree.commit, dir + '/listing.json')
+    return normalizeMarketplace(source, tree, slug, stage, origin)
+  }
   const path = dir + '/market.json'
   const entry = schema<Entry>('source-entry', parseJson(await tree.read(path), path), path)
   requireValue(

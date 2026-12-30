@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { X509Certificate, createHash } from 'node:crypto'
 import { startService } from '../demo/service.ts'
-import { git, sample, sandbox } from '../../core/tests/fixtures.ts'
+import { git, sample, sampleConfig, sandbox } from '../../core/tests/fixtures.ts'
 import { messages } from '../../web/locales/market.js'
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright-core')
@@ -14,6 +14,7 @@ test('real signed catalog serves four categories and every card and detail offer
   for (const name of Object.keys(process.env))
     if (name.startsWith('HH_MARKET_') && name !== 'HH_MARKET_SOURCES') delete process.env[name]
   Object.assign(process.env, {
+    HH_MARKET_CONFIG: sampleConfig,
     HH_MARKET_HOME: box.home, HH_MARKET_OFFLINE: '1', HH_MARKET_GOVERNANCE_REPO: box.governanceRepo,
     XDG_CONFIG_HOME: join(box.root, 'config'),
   })

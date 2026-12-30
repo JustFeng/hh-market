@@ -84,7 +84,8 @@ async function collectSource(
         : prior?.item.source.commit === tree.commit
       if (
         validated && unchanged &&
-        prior?.availability === 'ready' &&
+        (prior?.availability === 'ready' ||
+          (source.format === 'marketplace' && prior?.item.kind === 'plugin' && prior.item.data.evidence === 'digest-only')) &&
         (source.kind !== 'plugin' || (hash && !settings.registryUrl))
       ) {
         scan.items.push({
@@ -102,7 +103,9 @@ async function collectSource(
         if (!problem.file.startsWith(dir)) problem.file = dir + problem.file
         scan.failed.add(id)
         try {
-          const file = dir + 'market.json'
+          const file = dir + (source.format === 'marketplace'
+            ? (source.kind === 'idea' ? 'listing.json' : source.kind + '.json')
+            : 'market.json')
           const candidate = parseJson<{ version?: unknown }>(await tree.read(file), file)
           if (
             typeof candidate?.version === 'string' &&

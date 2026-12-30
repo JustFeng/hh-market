@@ -7,7 +7,9 @@ import { join, dirname } from 'node:path'
 import { createSyncEngine, type Pointer, type SyncEngine, type Options } from '../index.ts'
 import { settings } from '../config.ts'
 
-export const sample = settings({ offline: true })
+// Preserve the tagged v1 catalog for the package, governance and migration regressions.
+export const sampleConfig = join(import.meta.dirname, 'catalog-sources.json')
+export const sample = settings({ offline: true, sources: JSON.parse(readFileSync(sampleConfig, 'utf8')) })
 export const ideas = sample.sources.find((s) => s.kind === 'idea')!
 export const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 export const pointer = (engine: SyncEngine): Pointer =>
@@ -64,7 +66,7 @@ export function sandbox(t: TestContext) {
     return repo
   }
   function engine(options: Options = {}) {
-    const core = createSyncEngine({ home, governanceRepo, offline: true, sourcePaths: paths, ...options })
+    const core = createSyncEngine({ home, governanceRepo, offline: true, sources: sample.sources, sourcePaths: paths, ...options })
     return core
   }
   function override(id: string, visibility: string, pin: number | null = null) {

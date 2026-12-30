@@ -17,6 +17,16 @@
   "codeRepos": {
     "plugins": "JustFeng/hh-market-catalog"
   },
+  "marketplaceIdeas": {
+    "weekly-report": "hh-ideas"
+  },
+  "marketplacePlugins": [
+    {
+      "manifestSha256": "b5438522f782bc402375795504aac4cc6ca6555b3858d26727bf5142280352e0",
+      "integrity": "sha512-LueeXus98BiUlreiiZBQdvL7T1pdoETfXPcFJp6fTcWjPAZEZ5I3/gxUpaIUFESiTE2IC86FJNlpumoiHKPkcg==",
+      "capabilities": ["http:register"]
+    }
+  ],
   "pluginEvidence": [
     "provenance",
     "reviewed-build"

@@ -5,6 +5,7 @@ import { settings, environmentOptions } from '../../core/config.ts'
 import { atomic } from '../../core/files.ts'
 import { type ReleaseLock, requireValue } from '../../core/model.ts'
 import { GitTree, headCommit } from '../../core/sources/git.ts'
+import { RemoteIndexTree } from '../../core/sources/remote.ts'
 import { parseIndex, type SourceIndex } from '../../core/sources/source-index.ts'
 import { compare, jsonBytes, parseJson, sha256, integrity } from '../../core/verify/inputs.ts'
 import { inspectPackage, maxTgz } from '../../core/verify/package.ts'
@@ -23,6 +24,20 @@ const heads = new Map<string, string>()
 for (const source of sources) {
   const repo = resolve(values.repo ?? config.paths[source.sourceId]!)
   if (!heads.has(repo)) heads.set(repo, await headCommit(repo))
+  if (source.format === 'marketplace') {
+    // The marketplace owns its single index. Never overwrite it with a v1 category index.
+    requireValue(values.check, 'run_build_index_in_marketplace', 'index.json')
+    const file = source.indexPath ?? 'index.json'
+    const git = await GitTree.open(repo, heads.get(repo)!, [source.root, file])
+    const tree = await RemoteIndexTree.fromGit(source, git)
+    requireValue((await readFile(join(repo, file))).equals(await git.read(file, 2 * 1024 * 1024)), 'stale_index')
+    for (const name of tree.paths(source.root)) {
+      const path = source.root + '/' + name
+      await tree.read(path, tree.size(path))
+    }
+    console.log(source.sourceId, tree.marketplace.size, 'items verified')
+    continue
+  }
   const tree = await GitTree.open(repo, heads.get(repo)!, [source.root, 'releases', 'packages'], source.directory)
   const index: SourceIndex = { schemaVersion: 1, items: [] }
   const slugs = new Set(tree.paths(source.root).map((path) => path.split('/')[0]!))

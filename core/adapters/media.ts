@@ -72,7 +72,7 @@ async function bundle(
   pet: boolean,
 ) {
   const max = pet ? petAssetsMaxBytes : themeZipMaxBytes
-  const paths = tree.paths(base).sort(compare)
+  const paths = tree.paths(base).filter((p) => p !== 'listing.json' || !tree.marketplace?.size).sort(compare)
   requireValue(
     paths.length === names.length + 1 &&
       names.every((n) => /^assets\/[\w-]+\.[a-z]+$/.test(n) && paths.includes(n)),
@@ -113,7 +113,7 @@ export async function pet(
   stage: string,
   image?: FileRef,
 ): Promise<Extract<Item, { kind: 'pet' }>['data']> {
-  const base = dir + '/package'
+  const base = tree.marketplace?.has(entry.slug) ? dir : dir + '/package'
   const file = base + '/pet.json'
   const metadata = await tree.read(file)
   const parsed = petManifestSchema.safeParse(parseJson(metadata, file))
@@ -173,7 +173,7 @@ export async function theme(
   entry: Entry,
   stage: string,
 ): Promise<Extract<Item, { kind: 'theme' }>['data']> {
-  const base = dir + '/package',
+  const base = tree.marketplace?.has(entry.slug) ? dir : dir + '/package',
     file = base + '/theme.json'
   const metadata = await tree.read(file)
   const parsed = themeSchema.safeParse(parseJson(metadata, file))

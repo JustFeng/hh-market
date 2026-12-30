@@ -2,6 +2,7 @@ import { type Settings, type Source, type SourceReport, requireValue } from '../
 import { commitPattern } from '../verify/inputs.ts'
 import { branchHead, githubRefs, GitTree } from './git.ts'
 import { RemoteIndexTree } from './remote.ts'
+import type { MarketplaceRelease } from './marketplace.ts'
 
 export interface SourceTree {
   readonly commit: string
@@ -12,6 +13,7 @@ export interface SourceTree {
   codeAt(slug: string, tag: string, codeCommit: string): Promise<SourceTree>
   verifyPackagePaths?(slug: string, archive: string | undefined, files: string[]): void
   itemDigest?(slug: string): string
+  marketplace?: ReadonlyMap<string, MarketplaceRelease>
 }
 
 export function sourceReport(settings: Settings, source: Source): SourceReport {
@@ -25,6 +27,7 @@ export function sourcePins(settings: Settings, sources = settings.sources) {
   const local = new Map<string, Promise<string>>()
   const remote = new Map<string, Promise<Map<string, string>>>()
   return {
+    indexes: new Map<string, Promise<Buffer>>(),
     head(repo: string, ref: string) {
       const key = JSON.stringify([repo, ref])
       if (!local.has(key)) local.set(key, branchHead(repo, ref))
@@ -57,16 +60,18 @@ export async function openSource(
   let tree: SourceTree
   if (repo) {
     report.commit = await pins.head(repo, source.ref)
-    const roots = source.kind === 'plugin' ? [source.root, 'releases'] : [source.root]
+    const roots = source.format === 'marketplace'
+      ? [source.root, source.indexPath ?? 'index.json']
+      : source.kind === 'plugin' ? [source.root, 'releases'] : [source.root]
     const git = await GitTree.open(repo, report.commit, roots, source.directory)
     requireValue(!git.files.has(source.root), 'invalid_tree', 'source.json')
     if (lastCommit)
       requireValue(await git.descendsFrom(lastCommit), 'source_rewind', 'source.json')
-    tree = git
+    tree = source.format === 'marketplace' ? await RemoteIndexTree.fromGit(source, git) : git
   } else {
     const builds = settings.approvedBuilds.filter((b) => b.sourceId === source.sourceId)
     const refs = source.rawBaseUrl ? undefined : await pins.refs(source.repo)
-    tree = await RemoteIndexTree.open(source, builds, report, refs)
+    tree = await RemoteIndexTree.open(source, builds, report, refs, pins.indexes)
   }
   if (lastCommit && source.ref.startsWith('refs/tags/'))
     requireValue(tree.commit === lastCommit, 'tag_moved', 'source.json')

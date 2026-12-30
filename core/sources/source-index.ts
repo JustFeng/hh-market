@@ -1,5 +1,6 @@
 import { type Source, requireValue } from '../model.ts'
 import { filePattern, parseJson, schema } from '../verify/inputs.ts'
+import { marketplaceIndex, type MarketplaceRelease } from './marketplace.ts'
 
 export const maxIndexBytes = 2 * 1024 * 1024
 export const maxSourceBytes = 64 * 1024 * 1024
@@ -7,7 +8,7 @@ export type IndexedFile = { path: string; size: number; sha256: string }
 export type SourceIndex = {
   schemaVersion: 1
   commit?: string
-  items: { slug: string; updatedAt: string; files: IndexedFile[] }[]
+  items: { slug: string; updatedAt?: string; files: IndexedFile[]; marketplace?: MarketplaceRelease }[]
 }
 
 // Validate the literal path before URL parsing can silently collapse traversal segments.
@@ -48,7 +49,10 @@ function allowed(source: Source, slug: string, path: string) {
 export function parseIndex(bytes: Buffer, source: Source) {
   const file = source.indexPath ?? 'index.json'
   requireValue(bytes.length <= maxIndexBytes, 'index_too_large', file)
-  const index = schema<SourceIndex>('source-entry#SourceIndex', parseJson(bytes, file), file)
+  const merged = source.format === 'marketplace'
+  const index = merged
+    ? marketplaceIndex(bytes, source)
+    : schema<SourceIndex>('source-entry#SourceIndex', parseJson(bytes, file), file)
   const slugs = new Set<string>()
   const paths = new Set<string>()
   let total = 0
@@ -57,12 +61,13 @@ export function parseIndex(bytes: Buffer, source: Source) {
     slugs.add(slug)
     const dir = source.root + '/' + slug + '/'
     for (const { path, size } of files) {
-      requireValue(path !== file && allowed(source, slug, path), 'invalid_index_path', file)
+      requireValue(path !== file && (merged || allowed(source, slug, path)), 'invalid_index_path', file)
       requireValue(!paths.has(path), 'duplicate_path', file)
       paths.add(path)
       total += size
       requireValue(total <= maxSourceBytes && paths.size <= 4096, 'source_too_large', file)
     }
+    if (merged) continue
     requireValue(paths.has(dir + 'market.json'), 'missing_file', file)
     if (source.kind === 'plugin') requireValue(paths.has(dir + 'release.lock.json'), 'missing_file', file)
   }

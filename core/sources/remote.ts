@@ -2,6 +2,8 @@ import { type ApprovedBuild, MarketError, requireValue, type Source, type Source
 import { commitPattern, hashJson, sha256 } from '../verify/inputs.ts'
 import { type IndexedFile, maxIndexBytes, mirrorBase, parseIndex, type SourceIndex } from './source-index.ts'
 import type { SourceTree } from './tree.ts'
+import type { GitTree } from './git.ts'
+import type { MarketplaceRelease } from './marketplace.ts'
 
 // A torn or unavailable remote read must abort publication, even inside an item adapter.
 export class RemoteReadError extends MarketError {}
@@ -40,6 +42,8 @@ async function download(url: string, path: string, limit: number) {
 
 export class RemoteIndexTree implements SourceTree {
   readonly commit: string
+  readonly marketplace = new Map<string, MarketplaceRelease>()
+  private readonly git: GitTree | undefined
   private readonly base: string
   private readonly files = new Map<string, IndexedFile>()
   private readonly reads = new Map<string, Promise<Buffer>>()
@@ -55,7 +59,9 @@ export class RemoteIndexTree implements SourceTree {
     index: SourceIndex,
     builds: ApprovedBuild[],
     refs?: Map<string, string>,
+    git?: GitTree,
   ) {
+    this.git = git
     this.commit = commit
     this.base = base
     this.refs = refs
@@ -65,7 +71,8 @@ export class RemoteIndexTree implements SourceTree {
     for (const item of index.items) {
       for (const file of item.files) this.files.set(file.path, file)
       const dir = source.root + '/' + item.slug
-      this.dates.set(dir, item.updatedAt)
+      if (item.marketplace) this.marketplace.set(item.slug, item.marketplace)
+      if (item.updatedAt) this.dates.set(dir, item.updatedAt)
       this.digests.set(item.slug, hashJson([item, approvals]))
       if (source.kind === 'plugin') {
         const paths = item.files.map((file) => file.path).filter((path) => !path.startsWith(dir + '/'))
@@ -74,11 +81,24 @@ export class RemoteIndexTree implements SourceTree {
     }
   }
 
+  static async fromGit(source: Source, git: GitTree) {
+    const file = source.indexPath ?? 'index.json'
+    const index = parseIndex(await git.read(file, maxIndexBytes), source)
+    const tree = new RemoteIndexTree(source, git.commit, '', index, [], undefined, git)
+    const paths = git.paths(source.root).filter((p) => p !== 'README.md')
+    requireValue(paths.length === tree.files.size && paths.every((p) => {
+      const path = source.root + '/' + p
+      return tree.files.get(path)?.size === git.size(path)
+    }), 'stale_index', file)
+    return tree
+  }
+
   static async open(
     source: Source,
     builds: ApprovedBuild[],
     report: SourceReport,
     refs?: Map<string, string>,
+    indexes = new Map<string, Promise<Buffer>>(),
   ) {
     const pin = commitPattern.test(source.ref) ? source.ref : undefined
     let base: string
@@ -94,7 +114,8 @@ export class RemoteIndexTree implements SourceTree {
     if (source.directory) base += source.directory + '/'
     const path = source.indexPath ?? 'index.json'
     report.indexUrl = base + path
-    const bytes = await download(report.indexUrl, path, maxIndexBytes)
+    if (!indexes.has(report.indexUrl)) indexes.set(report.indexUrl, download(report.indexUrl, path, maxIndexBytes))
+    const bytes = await indexes.get(report.indexUrl)!
     report.indexSha256 = sha256(bytes)
     const index = parseIndex(bytes, source)
     const resolved = report.commit ?? pin
@@ -122,7 +143,8 @@ export class RemoteIndexTree implements SourceTree {
     if (size > max) throw new RemoteReadError('file_size', path)
     let read = this.reads.get(path)
     if (!read) {
-      read = download(this.base + path, path, size).then((bytes) => {
+      const input = this.git ? this.git.read(path, size) : download(this.base + path, path, size)
+      read = input.then((bytes) => {
         if (bytes.length !== size || sha256(bytes) !== this.files.get(path)!.sha256)
           throw new RemoteReadError('source_digest_mismatch', path)
         return bytes
@@ -145,7 +167,9 @@ export class RemoteIndexTree implements SourceTree {
   }
 
   async changedAt(dir: string) {
-    return this.dates.get(dir)!
+    if (this.git) return this.git.changedAt(dir)
+    // Content-only indexes have no clock. Record first observation for a changed release.
+    return this.dates.get(dir) ?? new Date().toISOString()
   }
 
   async codeAt(_slug: string, tag: string, codeCommit: string) {

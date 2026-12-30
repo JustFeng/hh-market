@@ -18,6 +18,8 @@ export const policy = config('policy') as {
   governanceRef: string
   tags: string[]
   codeRepos: Record<string, string>
+  marketplaceIdeas: Record<string, string>
+  marketplacePlugins: { manifestSha256: string; integrity: string; capabilities: string[] }[]
   maxConcurrentSources: number
   validitySeconds: number
   retainSnapshots: number
@@ -55,6 +57,8 @@ export function settings(input: Options = {}): Settings {
     )
     if (!source.ref.startsWith('refs/') && !commitPattern.test(source.ref))
       source.ref = 'refs/heads/' + source.ref
+    if (source.format === 'marketplace')
+      requireValue(!source.directory && source.root === source.kind + 's', 'invalid_source', 'sources.json')
     if (source.rawBaseUrl) mirrorBase(source)
     const path = input.sourcePaths && Object.hasOwn(input.sourcePaths, source.sourceId)
       ? input.sourcePaths[source.sourceId]
@@ -66,7 +70,9 @@ export function settings(input: Options = {}): Settings {
     sources.push(source)
   }
   requireValue(sources.length > 0, 'invalid_source', 'sources.json')
-  const approvedBuilds: ApprovedBuild[] = input.approvedBuilds ?? config('releases')
+  // A package from the old demo registry cannot authorize a marketplace listing.
+  const approvedBuilds: ApprovedBuild[] = input.approvedBuilds ??
+    (sources.some((s) => s.kind === 'plugin' && !s.format) ? config('releases') : [])
   const seen = new Set<string>()
   for (const { sourceId, file, ...approved } of approvedBuilds) {
     schema('source-entry#ReleaseLock', approved, 'releases.json')

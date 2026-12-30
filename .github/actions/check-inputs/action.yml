@@ -25,4 +25,4 @@ runs:
         mkdir -m 700 "$HH_MARKET_SOURCES"
         git -c core.hooksPath=/dev/null clone --quiet --branch main --single-branch \
           https://github.com/JustFeng/hh-market-catalog.git "$HH_MARKET_SOURCES/hh-market-catalog"
-        pnpm market:index --check
+        HH_MARKET_CONFIG=core/tests/catalog-sources.json pnpm market:index --check

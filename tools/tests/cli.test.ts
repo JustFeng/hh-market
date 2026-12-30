@@ -9,7 +9,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { loopback, closeServer } from '../../core/sources/registry.ts'
 import { project } from '../../core/verify/inputs.ts'
-import { read, sandbox } from '../../core/tests/fixtures.ts'
+import { read, sandbox, sampleConfig } from '../../core/tests/fixtures.ts'
 import { routePlan, layout } from '../serve/sites.ts'
 
 const execute = promisify(execFile)
@@ -18,6 +18,7 @@ function commands(box: ReturnType<typeof sandbox>) {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
     HH_MARKET_HOME: box.home,
+    HH_MARKET_CONFIG: sampleConfig,
     HH_MARKET_OFFLINE: '1',
     HH_MARKET_GOVERNANCE_REPO: box.governanceRepo,
     HH_MARKET_SOURCES: process.env.HH_MARKET_SOURCES,

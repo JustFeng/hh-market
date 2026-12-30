@@ -7,6 +7,7 @@ export type Source = {
   kind: Kind
   repo: string
   ref: string
+  format?: 'marketplace'
   directory?: string
   indexPath?: string
   rawBaseUrl?: string

@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { sandbox, sample, put } from '../../core/tests/fixtures.ts'
+import { sandbox, sample, sampleConfig, put } from '../../core/tests/fixtures.ts'
 import { project } from '../../core/verify/inputs.ts'
 
 test('dispatches accept only a configured repository, identity and ref and remain read-only', async (t) => {
@@ -29,6 +29,7 @@ test('dispatches accept only a configured repository, identity and ref and remai
           GITHUB_RUN_ID: '123',
           GITHUB_EVENT_PATH: path,
           HH_MARKET_HOME: box.home,
+          HH_MARKET_CONFIG: sampleConfig,
           HH_MARKET_OFFLINE: '1',
           HH_MARKET_GOVERNANCE_REPO: box.governanceRepo,
           HH_MARKET_SOURCES: process.env.HH_MARKET_SOURCES,

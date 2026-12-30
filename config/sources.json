@@ -2,41 +2,41 @@
   {
     "sourceId": "ideas",
     "kind": "idea",
-    "repo": "JustFeng/hh-market-catalog",
+    "repo": "hi-harness/hi-harness-marketplace",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
-    "root": "items",
+    "root": "ideas",
     "adapter": "git-idea",
-    "directory": "ideas"
+    "format": "marketplace"
   },
   {
     "sourceId": "pets",
     "kind": "pet",
-    "repo": "JustFeng/hh-market-catalog",
+    "repo": "hi-harness/hi-harness-marketplace",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
-    "root": "items",
+    "root": "pets",
     "adapter": "git-pet",
-    "directory": "pets"
+    "format": "marketplace"
   },
   {
     "sourceId": "themes",
     "kind": "theme",
-    "repo": "JustFeng/hh-market-catalog",
+    "repo": "hi-harness/hi-harness-marketplace",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
-    "root": "items",
+    "root": "themes",
     "adapter": "git-theme",
-    "directory": "themes"
+    "format": "marketplace"
   },
   {
     "sourceId": "plugins",
     "kind": "plugin",
-    "repo": "JustFeng/hh-market-catalog",
+    "repo": "hi-harness/hi-harness-marketplace",
     "ref": "refs/heads/main",
     "indexPath": "index.json",
-    "root": "items",
+    "root": "plugins",
     "adapter": "git-npm",
-    "directory": "plugins"
+    "format": "marketplace"
   }
 ]

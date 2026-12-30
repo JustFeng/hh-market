@@ -348,6 +348,7 @@
           "maxLength": 256,
           "pattern": "^(?:refs/(?:heads|tags)/|(?!refs/))(?:[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)*$"
         },
+        "format": { "const": "marketplace" },
         "directory": {
           "$ref": "#/$defs/SourceConfig/properties/root"
         },
